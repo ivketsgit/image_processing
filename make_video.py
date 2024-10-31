@@ -1,4 +1,5 @@
 import cv2
+from read_video import get_video_info
 
 def write_video(cap, output_path):
     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
