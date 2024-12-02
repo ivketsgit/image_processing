@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 from collections import defaultdict
 from skimage import img_as_float, img_as_ubyte
+import bm4d
 
 
 def median_background_estimation(cap, num_samples=15):
@@ -24,6 +25,18 @@ def is_point_in_square(dot_center, corners):
         corners[0] <= dot_center[0] <= corners[2]
         and corners[1] <= dot_center[1] <= corners[3]
     )
+
+
+def apply_bm4d_denoising_5_frames(frame_array):
+    """
+    Applies BM4D denoising to a 5-frame volume.
+    - frame_array: A 4D array (num_frames, height, width, channels).
+    Returns the denoised volume as a 4D array.
+    """
+    frame_array_float = img_as_float(frame_array)
+    denoised_volume = bm4d(frame_array_float, sigma_psd=0.1, stage_arg="all")
+
+    return img_as_ubyte(np.clip(denoised_volume, 0, 1))
 
 
 def frame_differencing(preprocessing=True):
@@ -92,8 +105,26 @@ def frame_differencing(preprocessing=True):
                         y - corners[1] : y + h - corners[1],
                         x - corners[0] : x + w - corners[0],
                     ] = track_objects[frame_idx][obj_idx][6]
+                cv2.imshow("frame 0 " + str(i), array[0])
+                cv2.imshow("frame 1 " + str(i), array[1])
+                cv2.imshow("frame 2 " + str(i), array[2])
+                cv2.imshow("frame 3 " + str(i), array[3])
+                cv2.imshow("frame 4 " + str(i), array[4])
+
+                cv2.moveWindow("frame 0 " + str(i), 250 * i, 0)
+                cv2.moveWindow("frame 1 " + str(i), 250 * i, 150)
+                cv2.moveWindow("frame 2 " + str(i), 250 * i, 300)
+                cv2.moveWindow("frame 3 " + str(i), 250 * i, 450)
+                cv2.moveWindow("frame 4 " + str(i), 250 * i, 600)
 
             cv2.waitKey(0)
+
+            for i, _ in enumerate(linked_with.list_of_lists):
+                cv2.destroyWindow("frame 0 " + str(i))
+                cv2.destroyWindow("frame 1 " + str(i))
+                cv2.destroyWindow("frame 2 " + str(i))
+                cv2.destroyWindow("frame 3 " + str(i))
+                cv2.destroyWindow("frame 4 " + str(i))
 
             track_objects = [[], [], [], [], []]
 
