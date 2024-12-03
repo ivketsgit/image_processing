@@ -81,6 +81,7 @@ def frame_differencing(preprocessing=True, window_size=5):
                             stack.extend(linked_with[node])
                     clusters.append(cluster)
 
+            i=0
             # Process clusters
             for cluster in clusters:
                 corners = [
@@ -101,26 +102,44 @@ def frame_differencing(preprocessing=True, window_size=5):
                 array = np.zeros(
                     (len(track_objects), size_y, size_x, 3), dtype=np.uint8
                 )
+                masks = np.zeros(
+                    (len(track_objects), size_y, size_x), dtype=np.uint8
+                )
 
                 for frame_idx, obj_idx in cluster:
                     x, y, w, h = track_objects[frame_idx][obj_idx][:4]
+                    
+                    frame = track_objects[frame_idx][obj_idx][6]
+                    mask = track_objects[frame_idx][obj_idx][7]
                     array[
                         frame_idx,
                         y - corners[1] : y + h - corners[1],
                         x - corners[0] : x + w - corners[0],
-                    ] = track_objects[frame_idx][obj_idx][6]
+                    ] = cv2.bitwise_and(frame, frame, mask=mask)
+                    masks[
+                        frame_idx,
+                        y - corners[1] : y + h - corners[1],
+                        x - corners[0] : x + w - corners[0],
+                    ] = mask
 
-                # cv2.imshow("frame 0 " + str(i), array[0])
-                # cv2.imshow("frame 1 " + str(i), array[1])
-                # cv2.imshow("frame 2 " + str(i), array[2])
-                # cv2.imshow("frame 3 " + str(i), array[3])
-                # cv2.imshow("frame 4 " + str(i), array[4])
+                np.savez(str(i), array=array)
+                np.savez(str(i) + " mask", array=masks)
+                
 
-                # cv2.moveWindow("frame 0 " + str(i), 250 * i, 0)
-                # cv2.moveWindow("frame 1 " + str(i), 250 * i, 150)
-                # cv2.moveWindow("frame 2 " + str(i), 250 * i, 300)
-                # cv2.moveWindow("frame 3 " + str(i), 250 * i, 450)
-                # cv2.moveWindow("frame 4 " + str(i), 250 * i, 600)
+                cv2.imshow("frame 0 " + str(i), array[0])
+                cv2.imshow("frame 1 " + str(i), array[1])
+                cv2.imshow("frame 2 " + str(i), array[2])
+                cv2.imshow("frame 3 " + str(i), array[3])
+                cv2.imshow("frame 4 " + str(i), array[4])
+
+
+                cv2.moveWindow("frame 0 " + str(i), 250 * i, 0)
+                cv2.moveWindow("frame 1 " + str(i), 250 * i, 150)
+                cv2.moveWindow("frame 2 " + str(i), 250 * i, 300)
+                cv2.moveWindow("frame 3 " + str(i), 250 * i, 450)
+                cv2.moveWindow("frame 4 " + str(i), 250 * i, 600)
+
+                i += 1
 
             # Visualization or further processing can be done here
 
@@ -152,7 +171,7 @@ def frame_differencing(preprocessing=True, window_size=5):
             dot_center = (x + w // 2, y + h // 2)
             corners = (x, y, x + w, y + h)
             current_frame_objects.append(
-                [x, y, w, h, dot_center, corners, frame_og[y : y + h, x : x + w]]
+                [x, y, w, h, dot_center, corners, frame_og[y : y + h, x : x + w], mask[y : y + h, x : x + w]]
             )
             cv2.rectangle(frame_og, (x, y), (x + w, y + h), (0, 0, 255))
 
