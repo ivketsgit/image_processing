@@ -92,23 +92,38 @@ def apply_bm4d_denoising_5_frames(frame_array):
     red_channel = frame_array_float[..., 0]  # Red channel
     green_channel = frame_array_float[..., 1]  # Green channel
     blue_channel = frame_array_float[..., 2]  # Blue channel
-
+    
     # Apply BM4D denoising to each channel independently
+    print("frame_array_float.shape = ", frame_array_float.shape)
     try:
-        red_denoised = bm4d.bm4d(red_channel, sigma_psd=0.1)
-        green_denoised = bm4d.bm4d(green_channel, sigma_psd=0.1)
-        blue_denoised = bm4d.bm4d(blue_channel, sigma_psd=0.1)
+        transposed_array_red = np.transpose(red_channel, (1, 2, 0))
+        transposed_array_green = np.transpose(green_channel, (1, 2, 0))
+        transposed_array_blue = np.transpose(blue_channel, (1, 2, 0))
+        
+        red_denoised = bm4d.bm4d(transposed_array_red, sigma_psd=0.1)
+        green_denoised = bm4d.bm4d(transposed_array_green, sigma_psd=0.1)
+        blue_denoised = bm4d.bm4d(transposed_array_blue, sigma_psd=0.1)
+
+        red_denoised = np.transpose(red_denoised, (2, 0, 1))
+        green_denoised = np.transpose(green_denoised, (2, 0, 1))
+        blue_denoised = np.transpose(blue_denoised, (2, 0, 1))
     except Exception as e:
         raise RuntimeError(f"BM4D failed with error: {e}")
+    
+    print("blue_denoised.shape = ", blue_denoised.shape)
+
 
     # Ensure the denoised channels match the original shape (height, width)
-    red_denoised_resized = cv2.resize(red_denoised, (width, height))
-    green_denoised_resized = cv2.resize(green_denoised, (width, height))
-    blue_denoised_resized = cv2.resize(blue_denoised, (width, height))
+    #red_denoised_resized = cv2.resize(red_denoised, (width, height))
+    #green_denoised_resized = cv2.resize(green_denoised, (width, height))
+    #blue_denoised_resized = cv2.resize(blue_denoised, (width, height))
+
+    
+    #print("blue_denoised.shape = ", blue_denoised_resized.shape)
 
     # Combine the denoised channels back into a single image
     denoised_volume = np.stack(
-        [red_denoised_resized, green_denoised_resized, blue_denoised_resized], axis=-1
+        [red_denoised, green_denoised, blue_denoised], axis=-1
     )
 
     # Clip values to ensure they are within the valid range [0, 1]
@@ -189,19 +204,49 @@ def frame_differencing(preprocessing=True, window_size=5, merge_kernels=True):
 
                 for frame_idx, obj_idx in cluster:
                     x, y, w, h = track_objects[frame_idx][obj_idx][:4]
-                    
-                    frame = track_objects[frame_idx][obj_idx][6]
-                    mask = track_objects[frame_idx][obj_idx][7]
+                    """
                     array[
                         frame_idx,
                         y - corners[1] : y + h - corners[1],
                         x - corners[0] : x + w - corners[0],
-                    ] = frame
+                    ] = track_objects[frame_idx][obj_idx][6]
                     masks[
                         frame_idx,
                         y - corners[1] : y + h - corners[1],
                         x - corners[0] : x + w - corners[0],
-                    ] = mask
+                    ] = track_objects[frame_idx][obj_idx][7]
+                    """
+                    target_region = array[
+                        frame_idx,
+                        y - corners[1] : y + h - corners[1],
+                        x - corners[0] : x + w - corners[0],
+                    ]
+                    object_region = track_objects[frame_idx][obj_idx][6]  # This is assumed to be the region of the object (shape: h, w, 3)
+
+                    # Resize the object region to match the target region size
+                    object_region_resized = cv2.resize(
+                        object_region, (target_region.shape[1], target_region.shape[0])
+                    )
+
+                    # Now we can safely assign the resized object region to the target region
+                    target_region[:] = object_region_resized
+
+                # Apply BM4D denoising to the 5-frame array (volume)
+                
+                #cv2.imshow("denoised_array pre", array[0])
+                #print("array.shape = ", array.shape)
+                denoised_array = apply_bm4d_denoising_5_frames(array)
+                #cv2.imshow("denoised_array post", denoised_array[0])
+                #print("denoised_array.shape = ", denoised_array.shape)
+                #cv2.waitKey(0)
+
+                # Place denoised objects back on the frame
+                for frame_idx, obj_idx in cluster:
+                    x, y, w, h = track_objects[frame_idx][obj_idx][:4]
+                    print(w, h, frame_idx, obj_idx)
+                    track_objects[frame_idx][obj_idx][6] = denoised_array[
+                        frame_idx, y - corners[1]:y + h - corners[1], x - corners[0] : x + w - corners[0], :
+                    ]
 
                 np.savez("vbm4d_subvideos/"  + str(i), array=array)
                 np.savez("vbm4d_subvideos/"  + str(i) + " mask", array=masks)
@@ -243,7 +288,6 @@ def frame_differencing(preprocessing=True, window_size=5, merge_kernels=True):
             dframe, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
         )
 
-
         mask = np.zeros_like(frame)
         cv2.drawContours(mask, contours, contourIdx=-1, color=255, thickness=cv2.FILLED)
 
@@ -256,11 +300,11 @@ def frame_differencing(preprocessing=True, window_size=5, merge_kernels=True):
 
             #create contours around merged masks
             contours, _ = cv2.findContours(mask_reduced, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+
         large_contours = [cnt for cnt in contours if cv2.contourArea(cnt) > 50]
         mask = np.zeros_like(frame)
         cv2.drawContours(mask, large_contours, -1, 255, thickness=cv2.FILLED)
         #cv2.imshow("mask", mask)
-        
 
         current_frame_objects = []
         for cnt in large_contours:
@@ -272,6 +316,8 @@ def frame_differencing(preprocessing=True, window_size=5, merge_kernels=True):
             )
             cv2.rectangle(frame_og, (x, y), (x + w, y + h), (0, 0, 255))
 
+        
+        cv2.imshow("prev_frame before", prev_frame)
         # cv2.rectangle(frame_og, (0, 0), (400, 300), (0, 0,))
         if len(track_objects) > 0:
             objects = track_objects[-1]
@@ -283,13 +329,15 @@ def frame_differencing(preprocessing=True, window_size=5, merge_kernels=True):
                 print(x, y, w, h)
 
                 if rect.shape[:2] != (h, w):
-                    rect = cv2.resize(rect, (w, h))
-
+                    print("rect size ",rect.shape)
+                    #rect = cv2.resize(rect, (w, h))
+                    print("rect size ",rect.shape)
+                
                 prev_frame[y : y + h, x : x + w] = rect
 
         # Update the sliding window
         track_objects.append(current_frame_objects)
-        if len(track_objects) > window_size:
+        if len(track_objects) > window_size:  
             track_objects.pop(0)
 
         cv2.imshow("prev_frame", prev_frame)
