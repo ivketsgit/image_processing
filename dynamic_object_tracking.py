@@ -2,7 +2,54 @@ import cv2
 import numpy as np
 from collections import defaultdict
 from skimage import img_as_float, img_as_ubyte
+from skimage.util import random_noise
 import bm4d
+
+
+def add_gaussian_noise(frame, mean=0, var=0.01):
+    """
+    Adds Gaussian noise to a single frame.
+
+    Output: noisy_frame
+    """
+    frame_normalized = frame / 255.0
+
+    noisy_frame = random_noise(frame_normalized, mode="gaussian", mean=mean, var=var)
+
+    noisy_frame = np.clip(noisy_frame * 255, 0, 255).astype(np.uint8)
+
+    return noisy_frame
+
+
+def add_noise_to_video(input_video_path, output_video_path, **noise_params):
+    """
+    adds noise to a video and saves the noisy video to a file
+    """
+
+    cap = cv2.VideoCapture(input_video_path)
+    if not cap.isOpened():
+        raise ValueError("Unable to open input video file.")
+
+    frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    frame_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    frame_rate = int(cap.get(cv2.CAP_PROP_FPS))
+
+    fourcc = cv2.VideoWriter_fourcc(*"XVID")
+    out = cv2.VideoWriter(
+        output_video_path, fourcc, frame_rate, (frame_width, frame_height)
+    )
+
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            break
+
+        noisy_frame = add_gaussian_noise(frame, **noise_params)
+
+        out.write(noisy_frame)
+
+    cap.release()
+    out.release()
 
 
 def median_background_estimation(cap, num_samples=15):
@@ -29,24 +76,57 @@ def is_point_in_square(dot_center, corners):
 
 def apply_bm4d_denoising_5_frames(frame_array):
     """
-    Applies BM4D denoising to a 5-frame volume.
-    - frame_array: A 4D array (num_frames, height, width, channels).
-    Returns the denoised volume as a 4D array.
+    BM4D denoising to a 5-frame array, channels separate
+
     """
     frame_array_float = img_as_float(frame_array)
-    denoised_volume = bm4d(frame_array_float, sigma_psd=0.1, stage_arg="all")
 
-    return img_as_ubyte(np.clip(denoised_volume, 0, 1))
+    num_frames, height, width, channels = frame_array.shape
+    print(f"Input frame array shape: {frame_array.shape}")
+
+    # Check if we have at least 5 frames (for sliding window)
+    if num_frames < 5:
+        raise ValueError("Expected at least 5 frames, but got fewer.")
+
+    # Split the frame array into individual channels
+    red_channel = frame_array_float[..., 0]  # Red channel
+    green_channel = frame_array_float[..., 1]  # Green channel
+    blue_channel = frame_array_float[..., 2]  # Blue channel
+
+    # Apply BM4D denoising to each channel independently
+    try:
+        red_denoised = bm4d.bm4d(red_channel, sigma_psd=0.1)
+        green_denoised = bm4d.bm4d(green_channel, sigma_psd=0.1)
+        blue_denoised = bm4d.bm4d(blue_channel, sigma_psd=0.1)
+    except Exception as e:
+        raise RuntimeError(f"BM4D failed with error: {e}")
+
+    # Ensure the denoised channels match the original shape (height, width)
+    red_denoised_resized = cv2.resize(red_denoised, (width, height))
+    green_denoised_resized = cv2.resize(green_denoised, (width, height))
+    blue_denoised_resized = cv2.resize(blue_denoised, (width, height))
+
+    # Combine the denoised channels back into a single image
+    denoised_volume = np.stack(
+        [red_denoised_resized, green_denoised_resized, blue_denoised_resized], axis=-1
+    )
+
+    # Clip values to ensure they are within the valid range [0, 1]
+    denoised_volume = np.clip(denoised_volume, 0, 1)
+
+    # Convert back to uint8 (0-255 range)
+    return img_as_ubyte(denoised_volume)  # Convert back to uint8
 
 
 def frame_differencing(preprocessing=True, window_size=5):
-    cap = cv2.VideoCapture("videos/vtest.avi")
+    cap = cv2.VideoCapture("videos/noisy_vtest.avi")
     median_frame = median_background_estimation(cap)
     gray_median_frame = cv2.cvtColor(median_frame, cv2.COLOR_BGR2GRAY)
 
     ret = True
     iterator = 0
     track_objects = []  # Sliding window
+    # original_frames = []  # Store original frames
     linked_with = defaultdict(list)
 
     while ret:
@@ -144,6 +224,7 @@ def frame_differencing(preprocessing=True, window_size=5):
             # Visualization or further processing can be done here
 
         ret, frame_og = cap.read()
+
         if not ret:
             break
 
@@ -175,6 +256,21 @@ def frame_differencing(preprocessing=True, window_size=5):
             )
             cv2.rectangle(frame_og, (x, y), (x + w, y + h), (0, 0, 255))
 
+        # cv2.rectangle(frame_og, (0, 0), (400, 300), (0, 0,))
+        if len(track_objects) > 0:
+            objects = track_objects[-1]
+            print(track_objects)
+
+            for obj in objects:
+                x, y, w, h = obj[:4]
+                rect = obj[6]
+                print(x, y, w, h)
+
+                if rect.shape[:2] != (h, w):
+                    rect = cv2.resize(rect, (w, h))
+
+                frame_og[y : y + h, x : x + w] = rect
+
         # Update the sliding window
         track_objects.append(current_frame_objects)
         if len(track_objects) > window_size:
@@ -189,4 +285,12 @@ def frame_differencing(preprocessing=True, window_size=5):
 
 
 if __name__ == "__main__":
+    # input_video = "videos/vtest.avi"  # Original video path
+    # noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
+
+    # add_noise_to_video(
+    #     input_video, noisy_video, mean=0, var=0.02
+    # )
+
+    # Process the noisy video with the denoising pipeline
     frame_differencing()
