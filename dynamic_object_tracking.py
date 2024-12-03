@@ -118,7 +118,7 @@ def apply_bm4d_denoising_5_frames(frame_array):
     return img_as_ubyte(denoised_volume)  # Convert back to uint8
 
 
-def frame_differencing(preprocessing=True, window_size=5):
+def frame_differencing(preprocessing=True, window_size=5, merge_kernels=True):
     cap = cv2.VideoCapture("videos/noisy_vtest.avi")
     median_frame = median_background_estimation(cap)
     gray_median_frame = cv2.cvtColor(median_frame, cv2.COLOR_BGR2GRAY)
@@ -128,7 +128,8 @@ def frame_differencing(preprocessing=True, window_size=5):
     track_objects = []  # Sliding window
     # original_frames = []  # Store original frames
     linked_with = defaultdict(list)
-
+    prev_frame = gray_median_frame.copy()
+    frame_og = gray_median_frame.copy()
     while ret:
         if len(track_objects) == window_size:
             # Perform analysis only when the sliding window is full
@@ -195,17 +196,17 @@ def frame_differencing(preprocessing=True, window_size=5):
                         frame_idx,
                         y - corners[1] : y + h - corners[1],
                         x - corners[0] : x + w - corners[0],
-                    ] = cv2.bitwise_and(frame, frame, mask=mask)
+                    ] = frame
                     masks[
                         frame_idx,
                         y - corners[1] : y + h - corners[1],
                         x - corners[0] : x + w - corners[0],
                     ] = mask
 
-                np.savez(str(i), array=array)
-                np.savez(str(i) + " mask", array=masks)
+                np.savez("vbm4d_subvideos/"  + str(i), array=array)
+                np.savez("vbm4d_subvideos/"  + str(i) + " mask", array=masks)
                 
-
+                """
                 cv2.imshow("frame 0 " + str(i), array[0])
                 cv2.imshow("frame 1 " + str(i), array[1])
                 cv2.imshow("frame 2 " + str(i), array[2])
@@ -218,11 +219,11 @@ def frame_differencing(preprocessing=True, window_size=5):
                 cv2.moveWindow("frame 2 " + str(i), 250 * i, 300)
                 cv2.moveWindow("frame 3 " + str(i), 250 * i, 450)
                 cv2.moveWindow("frame 4 " + str(i), 250 * i, 600)
-
+                """
                 i += 1
 
             # Visualization or further processing can be done here
-
+        prev_frame = frame_og
         ret, frame_og = cap.read()
 
         if not ret:
@@ -241,10 +242,25 @@ def frame_differencing(preprocessing=True, window_size=5):
         contours, _ = cv2.findContours(
             dframe, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
         )
-        large_contours = [cnt for cnt in contours if cv2.contourArea(cnt) > 50]
+
 
         mask = np.zeros_like(frame)
+        cv2.drawContours(mask, contours, contourIdx=-1, color=255, thickness=cv2.FILLED)
+
+        #merge close masks
+        if merge_kernels:
+            kernel_dilate = np.ones((15, 15), np.uint8)
+            mask_dilated = cv2.dilate(mask, kernel_dilate)
+            kernel_erode = np.ones((12, 12), np.uint8)
+            mask_reduced = cv2.erode(mask_dilated, kernel_erode)
+
+            #create contours around merged masks
+            contours, _ = cv2.findContours(mask_reduced, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        large_contours = [cnt for cnt in contours if cv2.contourArea(cnt) > 50]
+        mask = np.zeros_like(frame)
         cv2.drawContours(mask, large_contours, -1, 255, thickness=cv2.FILLED)
+        #cv2.imshow("mask", mask)
+        
 
         current_frame_objects = []
         for cnt in large_contours:
@@ -269,14 +285,14 @@ def frame_differencing(preprocessing=True, window_size=5):
                 if rect.shape[:2] != (h, w):
                     rect = cv2.resize(rect, (w, h))
 
-                frame_og[y : y + h, x : x + w] = rect
+                prev_frame[y : y + h, x : x + w] = rect
 
         # Update the sliding window
         track_objects.append(current_frame_objects)
         if len(track_objects) > window_size:
             track_objects.pop(0)
 
-        cv2.imshow("frame_og", frame_og)
+        cv2.imshow("prev_frame", prev_frame)
         cv2.waitKey(0)
         iterator += 1
 
