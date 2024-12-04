@@ -4,6 +4,8 @@ from collections import defaultdict
 from skimage import img_as_float, img_as_ubyte
 from skimage.util import random_noise
 import bm4d
+from multiprocessing import Pool
+from threading import Thread
 
 
 def add_gaussian_noise(frame, mean=0, var=0.01):
@@ -192,7 +194,7 @@ def calc_mask(frame_og, gray_median_frame, merge_kernels):
 
 def denoise_clusters(clusters, track_objects):
     # Process clusters
-    for cluster in clusters:
+    def denoise_clusters_multithread(cluster):
         corners = [
             float("inf"),
             float("inf"),
@@ -241,67 +243,90 @@ def denoise_clusters(clusters, track_objects):
             track_objects[frame_idx][obj_idx][6] = denoised_array[
                 frame_idx, y - corners[1]:y + h - corners[1], x - corners[0] : x + w - corners[0], :
             ]
+        return 1
+    for cluster in clusters:
+        denoise_clusters_multithread(cluster)
+    #Parallel(n_jobs=8)(delayed(denoise_clusters_multithread)(cluster) for cluster in clusters)
 
 
 def calc_squars_around_moving_parts(large_contours, current_frame_objects,frame_og):
-    print(frame_og.shape[0:2])
     mask = np.zeros_like(frame_og)
+    #cv2.drawContours(mask, large_contours, contourIdx=-1, color=(255,255,255), thickness=cv2.FILLED)
     for cnt in large_contours:
         x, y, w, h = cv2.boundingRect(cnt)
         dot_center = (x + w // 2, y + h // 2)
         corners = (x, y, x + w, y + h)
         current_frame_objects.append(
-            [x, y, w, h, dot_center, corners, frame_og[y : y + h, x : x + w]]
+            [x, y, w, h, dot_center, corners, frame_og[y : y + h, x : x + w],mask[y : y + h, x : x + w]]
         )
         cv2.rectangle(mask, (x, y), (x + w, y + h), (1, 1, 1), -1)
+        
     return mask
 
+def calc_avg_static_part(frame_og, frames_avgs):
+    #avarge over static part of images
+    teller = np.zeros_like(frame_og).astype('uint64')
+    noemer = np.zeros_like(frame_og).astype('uint64')
+    for masked_frame, reverse_mask in frames_avgs:
+        teller += masked_frame
+        noemer += reverse_mask
+    frames_avg = teller//noemer
+    frames_avgs.pop(0)
+    return frames_avg.astype('uint8')
 
 
-def frame_differencing(window_size=5, avg_size=20, merge_kernels=True):
+
+def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
     cap = cv2.VideoCapture("videos/noisy_vtest.avi")
+    current_pos = cap.get(cv2.CAP_PROP_POS_FRAMES)#find start of caps pointer
     median_frame = median_background_estimation(cap)
+    cap.set(cv2.CAP_PROP_POS_FRAMES, current_pos)#return caps pointer to te start
     gray_median_frame = cv2.cvtColor(median_frame, cv2.COLOR_BGR2GRAY)
     track_objects = []  # Sliding window
     linked_with = defaultdict(list)
     frame_og = median_frame.copy()
     frames_avgs = []
+    start_up = False
+    store_denoised_frames = []
+    i = 0
     while True:
         if len(track_objects) == window_size:
+            start_up = True
             # Perform analysis only when the sliding window is full
             linked_with.clear()
             clusters = []
             link_clusters(linked_with, track_objects, clusters)
+            print("start denoising")
             denoise_clusters(clusters, track_objects)
-
-        if len(frames_avgs) == avg_size:    
-            #avarge over static part of images
-            teller = np.zeros_like(frame_og).astype('uint64')
-            noemer = np.zeros_like(frame_og).astype('uint64')
-            for masked_frame, reverse_mask in frames_avgs:
-                teller += masked_frame
-                noemer += reverse_mask
-            frames_avg = teller//noemer
-            cv2.imshow("frames_avg", frames_avg.astype('uint8'))
-            frames_avgs.pop(0)
+            print("done")
 
 
+        if start_up:    
+            avg_frame = calc_avg_static_part(frame_og, frames_avgs)
+            avg_frame = median_frame
 
         prev_frame = frame_og
         ret, frame_og = cap.read()
-        if not ret:
+        if not ret or i > 10:
+            print(i)
             break
 
         large_contours = calc_mask(frame_og, gray_median_frame, merge_kernels)
 
         current_frame_objects = []
         mask = calc_squars_around_moving_parts(large_contours, current_frame_objects,frame_og)
-
+        
         reverse_mask = mask == 0
         masked_frame = frame_og * reverse_mask
         frames_avgs.append([masked_frame, reverse_mask])
         
-        cv2.imshow("prev_frame before", prev_frame)
+        
+            
+        
+        #cv2.imshow("prev_frame before", prev_frame)
+        #if len(track_objects) > window_size:  
+        #    prev_frame_copy = median_frame
+
         if len(track_objects) > 0:
             objects = track_objects[-1]
 
@@ -309,26 +334,79 @@ def frame_differencing(window_size=5, avg_size=20, merge_kernels=True):
                 x, y, w, h = obj[:4]
                 rect = obj[6]                
                 prev_frame[y : y + h, x : x + w] = rect
+                if start_up:  
+                    avg_frame[y : y + h, x : x + w] = rect
 
         # Update the sliding window
         track_objects.append(current_frame_objects)
         if len(track_objects) > window_size:  
+            #cv2.imshow("prev_frame before", prev_frame)
+            #prev_frame_avg = median_frame
             track_objects.pop(0)
+            #masked_moving = cv2.bitwise_and(prev_frame,mask)
+            #inv_mask = (mask==255) * 255
+            #for i in inv_mask:
+            #    print(i)
+            #masked_static = cv2.bitwise_and(prev_frame_avg,inv_mask.astype('uint8'))
+            #r = cv2.bitwise_or(masked_moving,masked_static)
+            #cv2.imshow("avg_frame with bm", avg_frame)
 
-        cv2.imshow("prev_frame", prev_frame)
-        cv2.waitKey(0)
-
+        if start_up:
+            store_denoised_frames.append(avg_frame)
+        #cv2.imshow("prev_frame after", prev_frame)
+        #cv2.waitKey(0)
+        i += 1
     cap.release()
     cv2.destroyAllWindows()
 
+    return store_denoised_frames
+
+def calc_psnr(store_ref_frames, store_denoised_frames):
+    store_ref_frames = store_ref_frames[5:5+len(store_denoised_frames)]
+    print(len(store_denoised_frames))
+    store_denoised_frames = store_denoised_frames
+    psnr_per_frame = []
+    for ref_frame, denoised_frame in zip(store_ref_frames, store_denoised_frames):
+        mse = np.mean((ref_frame - denoised_frame) ** 2)
+        if mse == 0:
+            return float('inf')  # Return infinity if images are identical
+        
+        # Maximum possible pixel value
+        max_pixel = 255.0  # Adjust if using a different range
+        psnr = 10 * np.log10((max_pixel ** 2) / mse)
+        psnr_per_frame.append(psnr)
+    print("psnr_per_frame = ",psnr_per_frame)
+
+    mse = 0
+    for ref_frame, denoised_frame in zip(store_ref_frames, store_denoised_frames):
+        mse += np.mean((ref_frame - denoised_frame) ** 2)
+    if mse == 0:
+        return float('inf')  # Return infinity if images are identical
+    
+    # Maximum possible pixel value
+    max_pixel = 255.0  # Adjust if using a different range
+    psnr_total = 10 * np.log10((max_pixel ** 2) / mse)
+    print("psnr_total = ",psnr_total)
+    
+    
 
 if __name__ == "__main__":
-    # input_video = "videos/vtest.avi"  # Original video path
-    # noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
-
-    # add_noise_to_video(
-    #     input_video, noisy_video, mean=0, var=0.02
-    # )
+    input_video = "videos/vtest.avi"  # Original video path
+    noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
+    cap = cv2.VideoCapture(input_video)
+    store_ref_frames = []
+    while True:
+        ret, frame_og = cap.read()
+        if not ret:
+            break
+        store_ref_frames.append(frame_og)
+    cap.release()
+    
+    add_noise_to_video(
+        input_video, noisy_video, mean=0, var=0.02
+    )
 
     # Process the noisy video with the denoising pipeline
-    frame_differencing()
+    store_denoised_frames = frame_differencing()
+    calc_psnr(store_ref_frames, store_denoised_frames)
+    
