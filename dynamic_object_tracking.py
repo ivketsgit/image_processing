@@ -6,6 +6,8 @@ from skimage.util import random_noise
 import bm4d
 from multiprocessing import Pool
 from threading import Thread
+import vnlb
+import torch
 
 
 def add_gaussian_noise(frame, mean=0, var=0.01):
@@ -226,16 +228,22 @@ def denoise_clusters(clusters, track_objects):
             ]
             object_region = track_objects[frame_idx][obj_idx][6]  # This is assumed to be the region of the object (shape: h, w, 3)
 
+            if isinstance(object_region, torch.Tensor):
+                # Move to CPU if it's on GPU, then convert to NumPy
+                object_region_np = object_region.cpu().numpy()
+            else:
+                object_region_np = object_region  # If it's already a NumPy array
+
             # Resize the object region to match the target region size
             object_region_resized = cv2.resize(
-                object_region, (target_region.shape[1], target_region.shape[0])
+                object_region_np, (target_region.shape[1], target_region.shape[0])
             )
 
             # Now we can safely assign the resized object region to the target region
             target_region[:] = object_region_resized
 
         # Apply BM4D denoising to the 5-frame array (volume)
-        denoised_array = apply_bm4d_denoising_5_frames(array)
+        denoised_array = ML_denoising_5_frames(array)
 
         # Place denoised objects back on the frame
         for frame_idx, obj_idx in cluster:
@@ -274,6 +282,26 @@ def calc_avg_static_part(frame_og, frames_avgs):
     frames_avgs.pop(0)
     return frames_avg.astype('uint8')
 
+
+def ML_denoising_5_frames(frame_array):
+    """
+    BM4D denoising to a 5-frame array, channels separate
+
+    """
+    #frame_array_float = img_as_float(frame_array)
+
+    num_frames, height, width, channels = frame_array.shape
+
+    # Check if we have at least 5 frames (for sliding window)
+    if num_frames < 5:
+        raise ValueError("Expected at least 5 frames, but got fewer.")
+    
+    #print("start")
+
+    #print(frame_array.min(), frame_array.max(), frame_array.dtype, frame_array.shape)    
+    deno, basic, dtime = vnlb.denoise(frame_array, 20.0)
+    #print("Denoise time", dtime)
+    return deno  # Convert back to uint8
 
 
 def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
@@ -363,7 +391,7 @@ def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
 
 def calc_psnr(store_ref_frames, store_denoised_frames):
     store_ref_frames = store_ref_frames[5:5+len(store_denoised_frames)]
-    print(len(store_denoised_frames))
+    #print(len(store_denoised_frames))
     store_denoised_frames = store_denoised_frames
     psnr_per_frame = []
     for ref_frame, denoised_frame in zip(store_ref_frames, store_denoised_frames):
@@ -402,9 +430,9 @@ if __name__ == "__main__":
         store_ref_frames.append(frame_og)
     cap.release()
     
-    add_noise_to_video(
-        input_video, noisy_video, mean=0, var=0.02
-    )
+    #add_noise_to_video(
+    #    input_video, noisy_video, mean=0, var=0.02
+    #)
 
     # Process the noisy video with the denoising pipeline
     store_denoised_frames = frame_differencing()
