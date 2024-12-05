@@ -12,7 +12,8 @@ def is_point_in_square(dot_center, corners):
     )
 
 
-def link_clusters(linked_with, track_objects, clusters):
+def link_clusters(linked_with, track_objects):
+    clusters = []
     # Link objects between frames in the sliding window
     for i in range(len(track_objects)):
         for j in range(i + 1, len(track_objects)):
@@ -36,8 +37,9 @@ def link_clusters(linked_with, track_objects, clusters):
                     cluster.append(node)
                     stack.extend(linked_with[node])
             clusters.append(cluster)
+    return clusters
 
-def denoise_clusters(clusters, track_objects, use_vbm4d):
+def denoise_clusters(clusters, track_objects, moving_part_denoise):
     # Process clusters        
     for cluster in clusters:
         corners = [
@@ -86,10 +88,10 @@ def denoise_clusters(clusters, track_objects, use_vbm4d):
             # Now we can safely assign the resized object region to the target region
             target_region[:] = object_region_resized
 
-        if use_vbm4d:
+        if moving_part_denoise == 0:
             # Apply BM4D denoising to the 5-frame array (volume)
             denoised_array = apply_bm4d_denoising_5_frames(array)
-        else:
+        elif moving_part_denoise == 1:
             denoised_array = ML_denoising_5_frames(array)
 
         # Place denoised objects back on the frame

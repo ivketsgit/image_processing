@@ -37,9 +37,11 @@ def calc_mask(frame_og, gray_median_frame, merge_kernels):
     return large_contours
 
 
-def calc_squars_around_moving_parts(large_contours, current_frame_objects,frame_og):
+def calc_squars_around_moving_parts(large_contours,frame_og, mask_over_moving_part_is_square):
+    current_frame_objects = []
     mask = np.zeros_like(frame_og)
-    cv2.drawContours(mask, large_contours, contourIdx=-1, color=(255,255,255), thickness=cv2.FILLED)
+    if not mask_over_moving_part_is_square:
+        cv2.drawContours(mask, large_contours, contourIdx=-1, color=(255,255,255), thickness=cv2.FILLED)
     for cnt in large_contours:
         x, y, w, h = cv2.boundingRect(cnt)
         dot_center = (x + w // 2, y + h // 2)
@@ -47,7 +49,15 @@ def calc_squars_around_moving_parts(large_contours, current_frame_objects,frame_
         current_frame_objects.append(
             [x, y, w, h, dot_center, corners, frame_og[y : y + h, x : x + w],mask[y : y + h, x : x + w]]
         )
-        #cv2.rectangle(mask, (x + 1, y + 1), (x + w - 1, y + h - 1), (1, 1, 1), -1)
+        if mask_over_moving_part_is_square:
+            cv2.rectangle(mask, (x + 1, y + 1), (x + w - 1, y + h - 1), (1, 1, 1), -1)
         
-    return mask
+    return current_frame_objects, mask
+
+def calc_frames_avgs_element(mask, frame_og, frames_avgs):
+    reverse_mask = mask == 0
+    masked_frame = frame_og * reverse_mask
+
+    frames_avgs.append([masked_frame, reverse_mask])
+
 

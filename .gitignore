@@ -9,3 +9,4 @@ __pycache__/denoise_techniques.cpython-312.pyc
 __pycache__/mask_and_squars.cpython-312.pyc
 __pycache__/median_background.cpython-312.pyc
 __pycache__/psnr_and_display.cpython-312.pyc
+saved_images/

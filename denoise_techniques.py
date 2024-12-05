@@ -77,7 +77,6 @@ def ML_denoising_5_frames(frame_array):
     #print("Denoise time", dtime)
     return deno  # Convert back to uint8
 
-
 def calc_avg_static_part(frame_og, frames_avgs, avg_size):
     #avarge over static part of images
     teller = np.zeros_like(frame_og).astype('uint64')
@@ -89,3 +88,33 @@ def calc_avg_static_part(frame_og, frames_avgs, avg_size):
     if len(frames_avgs) >= avg_size:
         frames_avgs.pop(0)
     return frames_avg.astype('uint8')
+
+
+def calc_median_static_part(frame_og, frames_avgs, avg_size):
+     # Collect all masked frames
+    all_frames = np.array([masked_frame for masked_frame, _ in frames_avgs])
+    
+    # Initialize the median frame with zeros
+    frames_median = np.zeros_like(frame_og, dtype='float64')
+    
+    # Process each pixel location
+    for i in range(frame_og.shape[0]):  # Loop over height
+        for j in range(frame_og.shape[1]):  # Loop over width
+            # Extract RGB values for this pixel across all frames
+            pixel_values = all_frames[:, i, j, :]  # Shape: (num_frames, 3)
+            
+            # Identify rows where the RGB value is not (0, 0, 0)
+            valid_indices = ~np.all(pixel_values == 0, axis=1)
+            
+            # Get non-zero RGB values
+            non_zero_values = pixel_values[valid_indices]  # Shape: (valid_count, 3)
+            
+            # Compute the median for each channel if valid values exist
+            if non_zero_values.shape[0] > 0:
+                frames_median[i, j, :] = np.median(non_zero_values, axis=0)
+    
+    # Maintain the buffer size
+    if len(frames_avgs) >= avg_size:
+        frames_avgs.pop(0)
+    
+    return frames_median.astype('uint8')

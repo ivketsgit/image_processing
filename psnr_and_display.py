@@ -1,11 +1,10 @@
 import cv2
 import numpy as np
+import json
+import os
 
 def calc_psnr(store_ref_frames, store_denoised_frames):
-    print(len(store_ref_frames),len(store_denoised_frames))
     store_ref_frames = store_ref_frames[4:4+len(store_denoised_frames)]
-    print(len(store_ref_frames),len(store_denoised_frames))
-    #print(len(store_denoised_frames))
     store_denoised_frames = store_denoised_frames
     psnr_per_frame = []
     for ref_frame, denoised_frame in zip(store_ref_frames, store_denoised_frames):
@@ -31,9 +30,26 @@ def calc_psnr(store_ref_frames, store_denoised_frames):
     max_pixel = 255.0  # Adjust if using a different range
     psnr_total = 10 * np.log10((max_pixel ** 2) / mse)
     print("psnr_total = ",psnr_total)
+
+def get_unique_filename(base_name, extension):
+    counter = 1
+    filename = f"{counter}_{base_name}.{extension}"
+    # Increment the counter until a unique filename is found
+    while os.path.exists(filename):
+        counter += 1
+        filename = f"{counter}_{base_name}.{extension}"
+    return filename
+
+def get_unique_dir(dir):
+    counter = 1
+    dir_created = dir + str(counter)
+    while os.path.exists(dir_created):
+        counter += 1
+        dir_created = dir + str(counter)
+    os.mkdir(dir_created)
+    return dir_created
     
-def display(store_ref_frames, store_denoised_frames, store_noisy_frames):
-    print(len(store_ref_frames),len(store_denoised_frames))
+def display(store_ref_frames, store_denoised_frames, store_noisy_frames, setting):
     store_ref_frames = store_ref_frames[4:4+len(store_denoised_frames)]
     store_noisy_frames = store_noisy_frames[4:4+len(store_denoised_frames)]
     frame_index = 0
@@ -46,6 +62,26 @@ def display(store_ref_frames, store_denoised_frames, store_noisy_frames):
             frame_index += 1
         elif key == ord('a') and frame_index > min_index:  # If 'e' key is pressed
             frame_index -= 1
+        elif key == ord('s'):  # Save the current frames if 's' is pressed
+            dir = "saved_images/"
+            ref_frame_path = f"ref_frame_{frame_index}.png"
+            noisy_frame_path = f"noisy_frame_{frame_index}.png"
+            denoised_frame_path = f"denoised_frame_{frame_index}.png"
+            setting_path = f"setting.json"
+
+            selected_dir = get_unique_dir(dir) + "/" 
+
+            ref_frame_path = selected_dir + ref_frame_path
+            noisy_frame_path = selected_dir + noisy_frame_path
+            denoised_frame_path = selected_dir + denoised_frame_path
+            setting_path = selected_dir + setting_path
+            
+            # Save each frame individually
+            cv2.imwrite(ref_frame_path, store_ref_frames[frame_index])
+            cv2.imwrite(noisy_frame_path, store_noisy_frames[frame_index])
+            cv2.imwrite(denoised_frame_path, store_denoised_frames[frame_index])
+            with open(setting_path, "w") as file:
+                json.dump(setting, file)
         elif key == ord('q'):  # Exit the loop if 'q' is pressed
             break
 
