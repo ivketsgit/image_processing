@@ -72,11 +72,12 @@ def frame_differencing(window_size=5, avg_size=10, merge_kernels=True, add_backg
                 
                 if start_up:  
                     if add_background_of_bm4d:
+                        avg_frame[y : y + h, x : x + w] = rect
+                    else:
                         mask = obj[7]     
                         mask_inv = mask == 0    
                         avg_frame[y : y + h, x : x + w] = avg_frame[y : y + h, x : x + w] * mask_inv + cv2.bitwise_and(rect, mask)
-                    else:
-                        avg_frame[y : y + h, x : x + w] = rect
+                        
 
         # Update the sliding window
         track_objects.append(current_frame_objects)
