@@ -162,14 +162,16 @@ cv2.destroyAllWindows()
 # cap.release()
 # cv2.destroyAllWindows()
 
-cap = cv2.VideoCapture("image_processing/videos/vtest.avi")
+cap = cv2.VideoCapture("videos/vtest.avi")
+i = 0
 while True: 
     ret, frame = cap.read()
     frame = np.clip(np.array(frame + (np.random.normal(0, 20, np.shape(frame))), dtype=np.int16), 0, 255)
     cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
     cv2.imshow('orig', np.array(frame, dtype=np.uint8))
     cv2.waitKey(0)
-    if cv2.waitKey(1) != -1:
+    if i == 10:
         break
+    i += 1
 cap.release()
 cv2.destroyAllWindows()
