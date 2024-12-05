@@ -10,7 +10,7 @@ from mask_and_squars import merge_kernels_function, calc_mask, calc_squars_aroun
 from psnr_and_display import calc_psnr, display, load_ref_and_noisy_frames
 
 
-def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
+def frame_differencing(window_size=5, avg_size=10, merge_kernels=True):
     cap = cv2.VideoCapture("videos/noisy_vtest.avi")
     current_pos = cap.get(cv2.CAP_PROP_POS_FRAMES)#find start of caps pointer
     median_frame = median_background_estimation(cap)
@@ -21,6 +21,7 @@ def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
     linked_with = defaultdict(list)
     frame_og = median_frame.copy()
     frames_avgs = []
+    past_frames = []
     start_up = False
     store_denoised_frames = []
     i = 0
@@ -37,12 +38,14 @@ def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
 
 
         if start_up:    
-            avg_frame = calc_avg_static_part(frame_og, frames_avgs)
-            avg_frame = median_frame.copy()
+            #use local temporal average  (werkt gelijk beter)
+            avg_frame = calc_avg_static_part(frame_og, frames_avgs, avg_size)
+            #use globel median
+            #avg_frame = median_frame.copy()
 
         prev_frame = frame_og
         ret, frame_og = cap.read()
-        if not ret or i > 10:
+        if not ret or i > 20:
             print(i)
             break
 

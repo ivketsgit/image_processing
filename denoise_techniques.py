@@ -78,7 +78,7 @@ def ML_denoising_5_frames(frame_array):
     return deno  # Convert back to uint8
 
 
-def calc_avg_static_part(frame_og, frames_avgs):
+def calc_avg_static_part(frame_og, frames_avgs, avg_size):
     #avarge over static part of images
     teller = np.zeros_like(frame_og).astype('uint64')
     noemer = np.zeros_like(frame_og).astype('uint64')
@@ -86,5 +86,6 @@ def calc_avg_static_part(frame_og, frames_avgs):
         teller += masked_frame
         noemer += reverse_mask
     frames_avg = teller//noemer
-    frames_avgs.pop(0)
+    if len(frames_avgs) >= avg_size:
+        frames_avgs.pop(0)
     return frames_avg.astype('uint8')

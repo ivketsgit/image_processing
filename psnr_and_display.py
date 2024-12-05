@@ -4,6 +4,7 @@ import numpy as np
 def calc_psnr(store_ref_frames, store_denoised_frames):
     print(len(store_ref_frames),len(store_denoised_frames))
     store_ref_frames = store_ref_frames[4:4+len(store_denoised_frames)]
+    print(len(store_ref_frames),len(store_denoised_frames))
     #print(len(store_denoised_frames))
     store_denoised_frames = store_denoised_frames
     psnr_per_frame = []
@@ -19,11 +20,13 @@ def calc_psnr(store_ref_frames, store_denoised_frames):
     print("psnr_per_frame = ",psnr_per_frame)
 
     mse = 0
+    i = 0
     for ref_frame, denoised_frame in zip(store_ref_frames, store_denoised_frames):
         mse += np.mean((ref_frame - denoised_frame) ** 2)
+        i += 1
     if mse == 0:
         return float('inf')  # Return infinity if images are identical
-    mse/len(store_ref_frames)
+    mse /= i
     # Maximum possible pixel value
     max_pixel = 255.0  # Adjust if using a different range
     psnr_total = 10 * np.log10((max_pixel ** 2) / mse)

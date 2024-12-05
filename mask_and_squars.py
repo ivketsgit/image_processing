@@ -47,7 +47,7 @@ def calc_squars_around_moving_parts(large_contours, current_frame_objects,frame_
         current_frame_objects.append(
             [x, y, w, h, dot_center, corners, frame_og[y : y + h, x : x + w],mask[y : y + h, x : x + w]]
         )
-        cv2.rectangle(mask, (x, y), (x + w, y + h), (1, 1, 1), -1)
+        cv2.rectangle(mask, (x + 1, y + 1), (x + w - 1, y + h - 1), (1, 1, 1), -1)
         
     return mask
 
