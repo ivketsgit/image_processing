@@ -3,3 +3,9 @@ videos/noisy_vtest.avi
 .ipynb_checkpoints/Untitled-checkpoint.ipynb
 filter.py
 Untitled.ipynb
+__pycache__/add_noise_to_video.cpython-312.pyc
+__pycache__/clusters.cpython-312.pyc
+__pycache__/denoise_techniques.cpython-312.pyc
+__pycache__/mask_and_squars.cpython-312.pyc
+__pycache__/median_background.cpython-312.pyc
+__pycache__/psnr_and_display.cpython-312.pyc
