@@ -7,7 +7,7 @@ from median_background import median_background_estimation
 from clusters import link_clusters, denoise_clusters
 from denoise_techniques import calc_avg_static_part
 from mask_and_squars import merge_kernels_function, calc_mask, calc_squars_around_moving_parts
-from psnr_and_display import calc_psnr, display
+from psnr_and_display import calc_psnr, display, load_ref_and_noisy_frames
 
 
 def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
@@ -38,7 +38,7 @@ def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
 
         if start_up:    
             avg_frame = calc_avg_static_part(frame_og, frames_avgs)
-            avg_frame = median_frame
+            avg_frame = median_frame.copy()
 
         prev_frame = frame_og
         ret, frame_og = cap.read()
@@ -57,11 +57,15 @@ def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
 
         if len(track_objects) > 0:
             objects = track_objects[-1]
+            #if start_up:
+            #    cv2.imshow("avg_frame",avg_frame)
+            #    cv2.imshow("prev_frame",prev_frame)
+            #    cv2.waitKey(0)
 
             for obj in objects:
                 x, y, w, h = obj[:4]
                 rect = obj[6]                
-                prev_frame[y : y + h, x : x + w] = rect
+                #prev_frame[y : y + h, x : x + w] = rect
                 if start_up:  
                     avg_frame[y : y + h, x : x + w] = rect
 
@@ -72,6 +76,9 @@ def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
 
         if start_up:
             store_denoised_frames.append(avg_frame)
+            #cv2.imshow("avg_frame",avg_frame)
+            #cv2.imshow("prev_frame",prev_frame)
+            #cv2.waitKey(0)
         i += 1
     cap.release()
     cv2.destroyAllWindows()
@@ -80,24 +87,20 @@ def frame_differencing(window_size=5, avg_size=5, merge_kernels=True):
 
 
 
+
 if __name__ == "__main__":
     input_video = "videos/vtest.avi"  # Original video path
     noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
-    cap = cv2.VideoCapture(input_video)
-    store_ref_frames = []
-    while True:
-        ret, frame_og = cap.read()
-        if not ret:
-            break
-        store_ref_frames.append(frame_og)
-    cap.release()
-    
+
     #add_noise_to_video(
     #    input_video, noisy_video, mean=0, var=0.02
     #)
 
+    store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
+
+
     # Process the noisy video with the denoising pipeline
     store_denoised_frames = frame_differencing()
     calc_psnr(store_ref_frames, store_denoised_frames)
-    display(store_ref_frames, store_denoised_frames)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames)
     

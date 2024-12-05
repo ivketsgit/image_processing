@@ -86,7 +86,7 @@ def denoise_clusters(clusters, track_objects):
             target_region[:] = object_region_resized
 
         # Apply BM4D denoising to the 5-frame array (volume)
-        denoised_array = ML_denoising_5_frames(array)
+        denoised_array = apply_bm4d_denoising_5_frames(array)
 
         # Place denoised objects back on the frame
         for frame_idx, obj_idx in cluster:
