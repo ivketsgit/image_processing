@@ -10,7 +10,7 @@ from mask_and_squars import merge_kernels_function, calc_mask, calc_squars_aroun
 from psnr_and_display import calc_psnr, display, load_ref_and_noisy_frames
 
 
-def frame_differencing(window_size=5, avg_size=10, merge_kernels=True):
+def frame_differencing(window_size=5, avg_size=10, merge_kernels=True, add_background_of_bm4d=False, background_denoise=0,use_vbm4d=True):
     cap = cv2.VideoCapture("videos/noisy_vtest.avi")
     current_pos = cap.get(cv2.CAP_PROP_POS_FRAMES)#find start of caps pointer
     median_frame = median_background_estimation(cap)
@@ -33,19 +33,22 @@ def frame_differencing(window_size=5, avg_size=10, merge_kernels=True):
             clusters = []
             link_clusters(linked_with, track_objects, clusters)
             print("start denoising")
-            denoise_clusters(clusters, track_objects)
+            denoise_clusters(clusters, track_objects,use_vbm4d)
             print("done")
 
 
         if start_up:    
             #use local temporal average  (werkt gelijk beter)
-            avg_frame = calc_avg_static_part(frame_og, frames_avgs, avg_size)
+            if background_denoise==0:
+                avg_frame = calc_avg_static_part(frame_og, frames_avgs, avg_size)
             #use globel median
-            #avg_frame = median_frame.copy()
+            elif background_denoise == 1:
+                avg_frame = median_frame.copy()
+            
 
         prev_frame = frame_og
         ret, frame_og = cap.read()
-        if not ret or i > 20:
+        if not ret or i > 10:
             print(i)
             break
 
@@ -56,21 +59,24 @@ def frame_differencing(window_size=5, avg_size=10, merge_kernels=True):
         
         reverse_mask = mask == 0
         masked_frame = frame_og * reverse_mask
+
         frames_avgs.append([masked_frame, reverse_mask])
 
         if len(track_objects) > 0:
             objects = track_objects[-1]
-            #if start_up:
-            #    cv2.imshow("avg_frame",avg_frame)
-            #    cv2.imshow("prev_frame",prev_frame)
-            #    cv2.waitKey(0)
 
             for obj in objects:
                 x, y, w, h = obj[:4]
-                rect = obj[6]                
+                rect = obj[6]     
                 #prev_frame[y : y + h, x : x + w] = rect
+                
                 if start_up:  
-                    avg_frame[y : y + h, x : x + w] = rect
+                    if add_background_of_bm4d:
+                        mask = obj[7]     
+                        mask_inv = mask == 0    
+                        avg_frame[y : y + h, x : x + w] = avg_frame[y : y + h, x : x + w] * mask_inv + cv2.bitwise_and(rect, mask)
+                    else:
+                        avg_frame[y : y + h, x : x + w] = rect
 
         # Update the sliding window
         track_objects.append(current_frame_objects)

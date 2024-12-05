@@ -39,7 +39,7 @@ def calc_mask(frame_og, gray_median_frame, merge_kernels):
 
 def calc_squars_around_moving_parts(large_contours, current_frame_objects,frame_og):
     mask = np.zeros_like(frame_og)
-    #cv2.drawContours(mask, large_contours, contourIdx=-1, color=(255,255,255), thickness=cv2.FILLED)
+    cv2.drawContours(mask, large_contours, contourIdx=-1, color=(255,255,255), thickness=cv2.FILLED)
     for cnt in large_contours:
         x, y, w, h = cv2.boundingRect(cnt)
         dot_center = (x + w // 2, y + h // 2)
@@ -47,7 +47,7 @@ def calc_squars_around_moving_parts(large_contours, current_frame_objects,frame_
         current_frame_objects.append(
             [x, y, w, h, dot_center, corners, frame_og[y : y + h, x : x + w],mask[y : y + h, x : x + w]]
         )
-        cv2.rectangle(mask, (x + 1, y + 1), (x + w - 1, y + h - 1), (1, 1, 1), -1)
+        #cv2.rectangle(mask, (x + 1, y + 1), (x + w - 1, y + h - 1), (1, 1, 1), -1)
         
     return mask
 

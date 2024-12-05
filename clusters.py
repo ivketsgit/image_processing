@@ -37,7 +37,7 @@ def link_clusters(linked_with, track_objects, clusters):
                     stack.extend(linked_with[node])
             clusters.append(cluster)
 
-def denoise_clusters(clusters, track_objects):
+def denoise_clusters(clusters, track_objects, use_vbm4d):
     # Process clusters        
     for cluster in clusters:
         corners = [
@@ -71,6 +71,7 @@ def denoise_clusters(clusters, track_objects):
             ]
             object_region = track_objects[frame_idx][obj_idx][6]  # This is assumed to be the region of the object (shape: h, w, 3)
 
+            #check datatype because of vnlb
             if isinstance(object_region, torch.Tensor):
                 # Move to CPU if it's on GPU, then convert to NumPy
                 object_region_np = object_region.cpu().numpy()
@@ -85,8 +86,11 @@ def denoise_clusters(clusters, track_objects):
             # Now we can safely assign the resized object region to the target region
             target_region[:] = object_region_resized
 
-        # Apply BM4D denoising to the 5-frame array (volume)
-        denoised_array = apply_bm4d_denoising_5_frames(array)
+        if use_vbm4d:
+            # Apply BM4D denoising to the 5-frame array (volume)
+            denoised_array = apply_bm4d_denoising_5_frames(array)
+        else:
+            denoised_array = ML_denoising_5_frames(array)
 
         # Place denoised objects back on the frame
         for frame_idx, obj_idx in cluster:
