@@ -1,8 +1,7 @@
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
-import time    
-import bm3d
+import time
 
 def bm3d_denoise(img, sigma):
     denoised_channels = []
@@ -24,11 +23,11 @@ def bm3d_denoise_rgb(img, sigma):
 def get_variable_names(list):
     names = []
     for var in list:
-        for name, value in globals().items():
+        for name, value in locals().items():
             if id(value) == id(var):
                 names.append(name)
     return names
-
+    
 def SNR(a1, a2):        #change to PSNR
     if np.shape(a1) != np.shape(a2):
         ValueError("verkeerde argumenten SNR")
@@ -158,7 +157,7 @@ def run():
     # cv2.destroyAllWindows()
 
     img_orig = img1
-    imgtf = np.clip(np.array(img_orig + (np.random.normal(0, 10, np.shape(img_orig))), dtype=np.int16), 0, 255)
+    imgtf = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 10, np.shape(img_orig))), dtype=np.int16), 0, 255), dtype = np.uint8)
     # LL, LH, HL, HH = wtf(imgtf)
 
     # imgs = [LL, LH, HL, HH]
