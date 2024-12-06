@@ -1,6 +1,6 @@
 import cv2, time
 import numpy as np
-from opencv import multiple_wtfdn, bm3d_denoise, bm3d_denoise_rgb, PSNR
+from opencv import multiple_wtfdn_uint8, multiple_wtfdn_HSV, bm3d_denoise, bm3d_denoise_rgb, PSNR
 from skimage.util import random_noise
 import os
 
@@ -17,11 +17,11 @@ def test(sigma):
     T = 2*sigma
 
     t1 = time.time()
-    softrec = multiple_wtfdn(imgtf, 3, T, 0)
+    softrec = multiple_wtfdn_uint8(imgtf, 3, T, 0)
     t2 = time.time()
-    hardrec = multiple_wtfdn(imgtf, 3, T, 1)
+    hardrec = multiple_wtfdn_uint8(imgtf, 3, T, 1)
     t3 = time.time()
-    combrec = multiple_wtfdn(imgtf, 3, T, 2)
+    combrec = multiple_wtfdn_uint8(imgtf, 3, T, 2)
     t4 = time.time()
     bm3d_image = bm3d_denoise(imgtf, sigma)
     t5 = time.time()

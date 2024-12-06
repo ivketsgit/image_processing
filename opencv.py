@@ -132,16 +132,17 @@ def multiple_wtfdn_HSV(img, i, T, hard = 0, k = 0):
     img[:,:,] = multiple_wtfdn_uint8(img[:,:,], i, T, hard, k)
     return cv2.cvtColor(img, cv2.COLOR_HSV2RGB_FULL)
 
-#img1 = cv2.imread('test_images/test_image.jpg')
-img1 = cv2.imread('test_images/test_image.jpg')
-Shrink_factor = 3.5
-test = cv2.cvtColor(img1, cv2.COLOR_RGB2HSV_FULL)
-print(np.shape(test))
-print(np.min(test[0]), np.max(test[0]))
-print(np.min(test[1]), np.max(test[1]))
-print(np.min(test[2]), np.max(test[2]))
+
 
 def run():
+    #img1 = cv2.imread('test_images/test_image.jpg')
+    img1 = cv2.imread('test_images/test_image.jpg')
+    Shrink_factor = 3.5
+    test = cv2.cvtColor(img1, cv2.COLOR_RGB2HSV_FULL)
+    print(np.shape(test))
+    print(np.min(test[0]), np.max(test[0]))
+    print(np.min(test[1]), np.max(test[1]))
+    print(np.min(test[2]), np.max(test[2]))
     print("SNR after converting to HSV and back:", SNR(img1, cv2.cvtColor(cv2.cvtColor(img1, cv2.COLOR_RGB2HSV_FULL), cv2.COLOR_HSV2RGB_FULL)))
 
     #img1 = cv2.imread('test_images/test_image.jpg')
