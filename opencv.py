@@ -150,6 +150,12 @@ def run():
     img1_HSV = cv2.cvtColor(img1, cv2.COLOR_BGR2HSV)
     img1_gray = cv2.cvtColor(img1, cv2.COLOR_BGR2GRAY)
     Shrink_factor = 3.5
+    test = cv2.cvtColor(img1, cv2.COLOR_RGB2HSV_FULL)
+    print("SNR after converting to HSV and back:", SNR(img1, cv2.cvtColor(cv2.cvtColor(img1, cv2.COLOR_RGB2HSV_FULL), cv2.COLOR_HSV2RGB_FULL)))
+    print(np.shape(test))
+    print(np.min(test[0]), np.max(test[0]))
+    print(np.min(test[1]), np.max(test[1]))
+    print(np.min(test[2]), np.max(test[2]))
 
     # #show HSV
     # imgs = [img1, img1_HSV[:,:,0], img1_HSV[:,:,1], img1_HSV[:,:,2], img1_gray]
