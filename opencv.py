@@ -16,6 +16,28 @@ def SNR(a1, a2):        #change to PSNR
         ValueError("verkeerde argumenten SNR")
     return np.sum((np.array(a1, dtype=np.float32)-np.array(a2, dtype=np.float32))**2)/(np.shape(a1)[0]*np.shape(a2)[1])
 
+def PSNR(a1, a2):
+    if np.shape(a1) != np.shape(a2):
+        raise ValueError("Input images must have the same dimensions for PSNR calculation.")
+    
+    # Convert inputs to float32 to ensure numerical accuracy
+    a1 = np.array(a1, dtype=np.float32)
+    a2 = np.array(a2, dtype=np.float32)
+    
+    # Compute the Mean Squared Error (MSE)
+    mse = np.mean((a1 - a2) ** 2)
+    
+    # If MSE is zero, the images are identical
+    if mse == 0:
+        return float('inf')  # Infinite PSNR
+    
+    # Compute the maximum pixel value
+    max_pixel = 255.0  # Assuming 8-bit images; change if using a different range
+    
+    # Compute PSNR
+    psnr = 20 * np.log10(max_pixel / np.sqrt(mse))
+    return psnr
+
 def softthresholding(a, T): #soft thresholding
     return a - np.clip(a, -T, T)
 def hardthresholding(a, T):
@@ -85,7 +107,7 @@ def multiple_wtfdn(img, i, T, hard = 0, k = 0):
     return np.clip(iwtf(LL, LHth, HLth, HHth), 0, 4**k*256-1)
 
 #img1 = cv2.imread('test_images/test_image.jpg')
-img1 = cv2.imread('test_images/test_image.jpg')
+img1 = cv2.imread('test_images/IP_camera.jpg')
 img1_HSV = cv2.cvtColor(img1, cv2.COLOR_BGR2HSV)
 img1_gray = cv2.cvtColor(img1, cv2.COLOR_BGR2GRAY)
 Shrink_factor = 3.5
@@ -102,7 +124,12 @@ Shrink_factor = 3.5
 # cv2.destroyAllWindows()
 
 img_orig = img1
-imgtf = np.clip(np.array(img_orig + (np.random.normal(0, 10, np.shape(img_orig))), dtype=np.int16), 0, 255)
+from skimage.util import random_noise
+frame_normalized = img_orig / 255.0
+noisy_frame = random_noise(frame_normalized, mode="gaussian", mean=0, var=0.02)
+
+imgtf = np.clip(noisy_frame * 255, 0, 255).astype(np.uint8)
+#imgtf = np.clip(np.array(img_orig + (np.random.gausian(0, 10, np.shape(img_orig))), dtype=np.int16), 0, 255)
 # LL, LH, HL, HH = wtf(imgtf)
 
 # imgs = [LL, LH, HL, HH]
@@ -130,18 +157,30 @@ t = time.time()
 softrec = multiple_wtfdn(imgtf, 3, T, 0)
 hardrec = multiple_wtfdn(imgtf, 3, T, 1)
 combrec = multiple_wtfdn(imgtf, 3, T, 2)
+import bm3d
+def bm3d_denoise_rgb(img, sigma):
+    denoised_channels = []
+    for i in range(img.shape[2]):  # Process each color channel separately
+        denoised_channel = bm3d.bm3d(img[:, :, i], sigma, stage_arg=bm3d.BM3DStages.ALL_STAGES)
+        denoised_channels.append(denoised_channel)
+    # Stack the denoised channels back together
+    denoised_image = np.stack(denoised_channels, axis=-1)
+    return denoised_image
+bm3d_image = bm3d_denoise_rgb(imgtf, 10)
+
 
 print(time.time() -t)
 
 # print(np.all(imgtf == imgrec2))
 print(SNR(img_orig, imgtf))
-print("Soft ", SNR(img_orig, softrec))
-print("Hard ", SNR(img_orig, hardrec))
-print("Comb ", SNR(img_orig, combrec))
+print("Soft ", PSNR(img_orig, softrec))
+print("Hard ", PSNR(img_orig, hardrec))
+print("Comb ", PSNR(img_orig, combrec))
+print("bm3d ", PSNR(img_orig, bm3d_image))
 
 
 Shrink_factor = 3
-imgs = [imgtf, softrec, hardrec, combrec]
+imgs = [imgtf, softrec, hardrec, combrec, bm3d_image]
 for i in range(len(imgs)):
     name = str(get_variable_names(imgs)[i])
     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
