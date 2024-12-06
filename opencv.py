@@ -106,111 +106,119 @@ def multiple_wtfdn(img, i, T, hard = 0, k = 0):
             LL = multiple_wtfdn(LL, i-1, T, hard, k = k+1)
     return np.clip(iwtf(LL, LHth, HLth, HHth), 0, 4**k*256-1)
 
-#img1 = cv2.imread('test_images/test_image.jpg')
-img1 = cv2.imread('test_images/IP_camera.jpg')
-img1_HSV = cv2.cvtColor(img1, cv2.COLOR_BGR2HSV)
-img1_gray = cv2.cvtColor(img1, cv2.COLOR_BGR2GRAY)
-Shrink_factor = 3.5
+def run():
+    #img1 = cv2.imread('test_images/test_image.jpg')
+    img1 = cv2.imread('test_images/IP_camera.jpg')
+    img1_HSV = cv2.cvtColor(img1, cv2.COLOR_BGR2HSV)
+    img1_gray = cv2.cvtColor(img1, cv2.COLOR_BGR2GRAY)
+    Shrink_factor = 3.5
 
-# #show HSV
-# imgs = [img1, img1_HSV[:,:,0], img1_HSV[:,:,1], img1_HSV[:,:,2], img1_gray]
-# for i in range(len(imgs)):
-#     name = "w_"+str(i)
-#     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
-#     cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
-#     cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
-#     cv2.imshow(name, imgs[i])
-# cv2.waitKey(0)
-# cv2.destroyAllWindows()
+    # #show HSV
+    # imgs = [img1, img1_HSV[:,:,0], img1_HSV[:,:,1], img1_HSV[:,:,2], img1_gray]
+    # for i in range(len(imgs)):
+    #     name = "w_"+str(i)
+    #     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
+    #     cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
+    #     cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
+    #     cv2.imshow(name, imgs[i])
+    # cv2.waitKey(0)
+    # cv2.destroyAllWindows()
 
-img_orig = img1
-from skimage.util import random_noise
-frame_normalized = img_orig / 255.0
-noisy_frame = random_noise(frame_normalized, mode="gaussian", mean=0, var=0.02)
+    img_orig = img1
+    imgtf = np.clip(np.array(img_orig + (np.random.normal(0, 10, np.shape(img_orig))), dtype=np.int16), 0, 255)
+    # LL, LH, HL, HH = wtf(imgtf)
 
-imgtf = np.clip(noisy_frame * 255, 0, 255).astype(np.uint8)
-#imgtf = np.clip(np.array(img_orig + (np.random.gausian(0, 10, np.shape(img_orig))), dtype=np.int16), 0, 255)
-# LL, LH, HL, HH = wtf(imgtf)
+    # imgs = [LL, LH, HL, HH]
+    # for i in range(len(imgs)):
+    #     name = "w_"+str(i)
+    #     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
+    #     cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
+    #     cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
+    #     cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
+    # cv2.waitKey(0)
+    # cv2.destroyAllWindows()
 
-# imgs = [LL, LH, HL, HH]
-# for i in range(len(imgs)):
-#     name = "w_"+str(i)
-#     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
-#     cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
-#     cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
-#     cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
-# cv2.waitKey(0)
-# cv2.destroyAllWindows()
+    # minSNR = [0, 0]    #T, delta SNR
+    # for T in range(0, 256):
+    #     LL, LHth, HLth, HHth = LL, thresholding(LH, T), thresholding(HL, T), thresholding(HH, T)
+    #     imgrec = iwtf(LL, LHth, HLth, HHth)
+    #     deltaSNR = SNR(img_orig, imgtf)-SNR(img_orig, imgrec)
+    #     if deltaSNR > minSNR[1]:
+    #         minSNR[1] = deltaSNR
+    #         minSNR[0] = T
 
-# minSNR = [0, 0]    #T, delta SNR
-# for T in range(0, 256):
-#     LL, LHth, HLth, HHth = LL, thresholding(LH, T), thresholding(HL, T), thresholding(HH, T)
-#     imgrec = iwtf(LL, LHth, HLth, HHth)
-#     deltaSNR = SNR(img_orig, imgtf)-SNR(img_orig, imgrec)
-#     if deltaSNR > minSNR[1]:
-#         minSNR[1] = deltaSNR
-#         minSNR[0] = T
+    T = 30
 
-T = 30
-
-t = time.time()
-softrec = multiple_wtfdn(imgtf, 3, T, 0)
-hardrec = multiple_wtfdn(imgtf, 3, T, 1)
-combrec = multiple_wtfdn(imgtf, 3, T, 2)
-import bm3d
-def bm3d_denoise_rgb(img, sigma):
-    denoised_channels = []
-    for i in range(img.shape[2]):  # Process each color channel separately
-        denoised_channel = bm3d.bm3d(img[:, :, i], sigma, stage_arg=bm3d.BM3DStages.ALL_STAGES)
-        denoised_channels.append(denoised_channel)
-    # Stack the denoised channels back together
-    denoised_image = np.stack(denoised_channels, axis=-1)
-    return denoised_image
-bm3d_image = bm3d_denoise_rgb(imgtf, 10)
+    import bm3d
+    def bm3d_denoise_rgb(img, sigma):
+        denoised_channels = []
+        for i in range(img.shape[2]):  # Process each color channel separately
+            denoised_channel = bm3d.bm3d(img[:, :, i], sigma, stage_arg=bm3d.BM3DStages.ALL_STAGES)
+            denoised_channels.append(denoised_channel)
+        # Stack the denoised channels back together
+        denoised_image = np.stack(denoised_channels, axis=-1)
+        return denoised_image
 
 
-print(time.time() -t)
+    t1 = time.time()
+    softrec = multiple_wtfdn(imgtf, 3, T, 0)
+    t2 = time.time()
+    hardrec = multiple_wtfdn(imgtf, 3, T, 1)
+    t3 = time.time()
+    combrec = multiple_wtfdn(imgtf, 3, T, 2)
+    t4 = time.time()
+    bm3d_image = bm3d_denoise_rgb(imgtf, 10)
+    t5 = time.time()
+    blured = cv2.GaussianBlur(imgtf, (5,5) , sigmaX=0)
+    t6 = time.time()
 
-# print(np.all(imgtf == imgrec2))
-print(SNR(img_orig, imgtf))
-print("Soft ", PSNR(img_orig, softrec))
-print("Hard ", PSNR(img_orig, hardrec))
-print("Comb ", PSNR(img_orig, combrec))
-print("bm3d ", PSNR(img_orig, bm3d_image))
+
+    # print(np.all(imgtf == imgrec2))
+    print(PSNR(img_orig, imgtf))
+    print("Soft ", PSNR(img_orig, softrec), t2-t1)
+    print("Hard ", PSNR(img_orig, hardrec), t3-t2)
+    print("Comb ", PSNR(img_orig, combrec), t4-t3)
+    print("bm3d ", PSNR(img_orig, bm3d_image), t5-t4)
+    print("blur ", PSNR(img_orig, blured), t6-t5)
 
 
-Shrink_factor = 3
-imgs = [imgtf, softrec, hardrec, combrec, bm3d_image]
-for i in range(len(imgs)):
-    name = str(get_variable_names(imgs)[i])
-    cv2.namedWindow(name, cv2.WINDOW_NORMAL)
-    cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
-    cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
-    cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
-cv2.waitKey(0)
-cv2.destroyAllWindows()
+    Shrink_factor = 3
+    imgs = [imgtf, softrec, hardrec, combrec, bm3d_image, blured]
+    for i in range(len(imgs)):
+        name = str(get_variable_names(imgs)[i])
+        cv2.namedWindow(name, cv2.WINDOW_NORMAL)
+        cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
+        cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
+        cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
 
-# cap = cv2.VideoCapture(0) 
-# while True: 
-#     ret, frame = cap.read()
-#     frame = np.clip(np.array(frame + (np.random.normal(0, 10, np.shape(frame))), dtype=np.int16), 0, 255)
-#     cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
-#     cv2.imshow('orig', np.array(frame, dtype=np.uint8))
-#     if cv2.waitKey(1) != -1:
-#         break
-# cap.release()
-# cv2.destroyAllWindows()
-
-cap = cv2.VideoCapture("videos/vtest.avi")
-i = 0
-while True: 
-    ret, frame = cap.read()
-    frame = np.clip(np.array(frame + (np.random.normal(0, 20, np.shape(frame))), dtype=np.int16), 0, 255)
-    cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
-    cv2.imshow('orig', np.array(frame, dtype=np.uint8))
+        cv2.imwrite("data/" + name + "_0.02.png", np.array(imgs[i], dtype=np.uint8))
     cv2.waitKey(0)
-    if i == 10:
-        break
-    i += 1
-cap.release()
-cv2.destroyAllWindows()
+    cv2.destroyAllWindows()
+
+    # cap = cv2.VideoCapture(0) 
+    # while True: 
+    #     ret, frame = cap.read()
+    #     frame = np.clip(np.array(frame + (np.random.normal(0, 10, np.shape(frame))), dtype=np.int16), 0, 255)
+    #     cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
+    #     cv2.imshow('orig', np.array(frame, dtype=np.uint8))
+    #     if cv2.waitKey(1) != -1:
+    #         break
+    # cap.release()
+    # cv2.destroyAllWindows()
+
+    cap = cv2.VideoCapture("videos/vtest.avi")
+    i = 0
+    while True: 
+        ret, frame = cap.read()
+        frame = np.clip(np.array(frame + (np.random.normal(0, 20, np.shape(frame))), dtype=np.int16), 0, 255)
+        cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
+        cv2.imshow('orig', np.array(frame, dtype=np.uint8))
+        cv2.waitKey(0)
+        if i == 10:
+            break
+        i += 1
+    cap.release()
+    cv2.destroyAllWindows()
+
+if __name__ == "__main__":
+    run()
