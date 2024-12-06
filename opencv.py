@@ -3,6 +3,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 import time
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> 85c0bc4478093c58cf848ca36e7285ccea6f0d84
 def get_variable_names(list):
     names = []
     for var in list:
