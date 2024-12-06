@@ -22,7 +22,7 @@ def add_denoised_moving_to_background(track_objects,add_background_of_bm4d, avg_
             avg_frame[y : y + h, x : x + w] = rect
         else:
             mask = obj[7]     
-            mask_inv = mask == 0    
+            mask_inv = mask == 0
             avg_frame[y : y + h, x : x + w] = avg_frame[y : y + h, x : x + w] * mask_inv + cv2.bitwise_and(rect, mask)
 
 
@@ -61,7 +61,7 @@ def frame_differencing(window_size=5, avg_size=10, ealry_stop_step=10, merge_ker
             linked_with.clear()
             clusters = link_clusters(linked_with, track_objects)
             print("start denoising")
-            denoise_clusters(clusters, track_objects,moving_part_denoise)
+            denoise_clusters(clusters, track_objects,moving_part_denoise,fill_subvideos,past_frames)
             print("done")
 
 
@@ -90,15 +90,13 @@ def frame_differencing(window_size=5, avg_size=10, ealry_stop_step=10, merge_ker
 
         if start_up:
             store_denoised_frames.append(avg_frame)
-            #cv2.imshow("avg_frame",avg_frame)
-            #cv2.imshow("prev_frame",prev_frame)
-            #cv2.waitKey(0)
         i += 1
     cap.release()
     cv2.destroyAllWindows()
 
     return store_denoised_frames
-
+from skimage import img_as_float, img_as_ubyte
+import bm4d
 
 if __name__ == "__main__":
     input_video = "videos/vtest.avi"  # Original video path
@@ -109,19 +107,104 @@ if __name__ == "__main__":
     #)
 
     store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
+    """
+    loaded_array = np.load('combined_array.npy')
+    i = 0
+    print(loaded_array.dtype)
+    print(np.sum(loaded_array))
+    for loaded_arra in loaded_array:
+        cv2.imshow("loaded_arra",loaded_arra)
+        cv2.waitKey(0)
+        print(i)
+        i += 1
+        """
+    """
+    frame_array_float = img_as_float(np.stack(store_noisy_frames))
+    print(frame_array_float.shape)
+    red_channel = frame_array_float[..., 0]  # Red channel
+    green_channel = frame_array_float[..., 1]  # Green channel
+    blue_channel = frame_array_float[..., 2]  # Blue channel
+    print(frame_array_float.shape)
 
+    try:
+        transposed_array_red = np.transpose(red_channel, (1, 2, 0))
+        transposed_array_green = np.transpose(green_channel, (1, 2, 0))
+        transposed_array_blue = np.transpose(blue_channel, (1, 2, 0))
 
+        red_denoised = bm4d.bm4d(transposed_array_red, sigma_psd=0.1)
+        green_denoised = bm4d.bm4d(transposed_array_green, sigma_psd=0.1)
+        blue_denoised = bm4d.bm4d(transposed_array_blue, sigma_psd=0.1)
+
+        red_denoised = np.transpose(red_denoised, (2, 0, 1))
+        green_denoised = np.transpose(green_denoised, (2, 0, 1))
+        blue_denoised = np.transpose(blue_denoised, (2, 0, 1))
+    except Exception as e:
+        raise RuntimeError(f"BM4D failed with error: {e}")
+
+    # Ensure the denoised channels match the original shape (height, width)
+    #red_denoised_resized = cv2.resize(red_denoised, (width, height))
+    #green_denoised_resized = cv2.resize(green_denoised, (width, height))
+    #blue_denoised_resized = cv2.resize(blue_denoised, (width, height))
+
+    
+    #print("blue_denoised.shape = ", blue_denoised_resized.shape)
+
+    # Combine the denoised channels back into a single image
+    denoised_volume = np.stack(
+        [red_denoised, green_denoised, blue_denoised], axis=-1
+    )
+
+    # Clip values to ensure they are within the valid range [0, 1]
+    denoised_volume = np.clip(denoised_volume, 0, 1)
+
+    np.save('combined_array.npy', img_as_ubyte(denoised_volume))
+    """
+
+    
     # Process the noisy video with the denoising pipeline
     setting = {"window_size":5, 
-               "avg_size":10, 
-               "ealry_stop_step":10, 
+               "avg_size":20, 
+               "ealry_stop_step":20, 
+               "merge_kernels":True, 
+               "add_background_of_bm4d":False, 
+               "background_denoise":0,
+               "moving_part_denoise":0,
+               "mask_over_moving_part_is_square":False,
+               "fill_subvideos":False}
+    store_denoised_frames = frame_differencing(**setting)
+    calc_psnr(store_ref_frames, store_denoised_frames)
+
+    
+    np.save('combined_array.npy avg 40', store_denoised_frames)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+
+    setting = {"window_size":5, 
+               "avg_size":40, 
+               "ealry_stop_step":60, 
                "merge_kernels":True, 
                "add_background_of_bm4d":False, 
                "background_denoise":1,
                "moving_part_denoise":0,
                "mask_over_moving_part_is_square":False,
-               "fill_subvideos":True}
+               "fill_subvideos":False}
     store_denoised_frames = frame_differencing(**setting)
     calc_psnr(store_ref_frames, store_denoised_frames)
+    
+    np.save('combined_array.npy median 40', store_denoised_frames)
     display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+
+    setting = {"window_size":5, 
+               "avg_size":20, 
+               "ealry_stop_step":60, 
+               "merge_kernels":True, 
+               "add_background_of_bm4d":False, 
+               "background_denoise":2,
+               "moving_part_denoise":0,
+               "mask_over_moving_part_is_square":False,
+               "fill_subvideos":False}
+    store_denoised_frames = frame_differencing(**setting)
+    calc_psnr(store_ref_frames, store_denoised_frames)
+    
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    
     

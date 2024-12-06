@@ -83,6 +83,7 @@ def display(store_ref_frames, store_denoised_frames, store_noisy_frames, setting
             with open(setting_path, "w") as file:
                 json.dump(setting, file)
         elif key == ord('q'):  # Exit the loop if 'q' is pressed
+            cv2.destroyAllWindows
             break
 
 def load_ref_and_noisy_frames(input_video, noisy_video):
@@ -107,3 +108,22 @@ def load_ref_and_noisy_frames(input_video, noisy_video):
     cap.release()
 
     return store_ref_frames, store_noisy_frames
+
+
+    print(len(store_ref_frames),len(store_denoised_frames))
+    frame_index = 0
+    min_index = 0
+    # print(store_ref_frames)
+    # print(store_denoised_frames)
+    max_index = min(len(store_ref_frames),len(store_denoised_frames))-1
+    while True:
+        print("frame_idex = ",frame_index)
+        cv2.imshow("ref_frames", store_ref_frames[frame_index])
+        cv2.imshow("denoised_frames", store_denoised_frames[frame_index])
+        key = cv2.waitKey(0) & 0xFF  # Wait for a key press
+        if key == ord('e') and frame_index < max_index:  # If 'a' key is pressed
+            frame_index += 1
+        elif key == ord('a') and frame_index > min_index:  # If 'e' key is pressed
+            frame_index -= 1
+        elif key == ord('q'):  # Exit the loop if 'q' is pressed
+            break
