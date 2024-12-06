@@ -3,22 +3,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 import time
 
-def bm3d_denoise(img, sigma):
-    denoised_channels = []
-    for i in range(img.shape[2]):  # Process each color channel separately
-        denoised_channel = bm3d.bm3d(img[:, :, i], sigma, stage_arg=bm3d.BM3DStages.ALL_STAGES)
-        denoised_channels.append(denoised_channel)
-    # Stack the denoised channels back together
-    denoised_image = np.stack(denoised_channels, axis=-1)
-    return denoised_image
-def bm3d_denoise_rgb(img, sigma):
-    denoised_channels = []
-    for i in range(img.shape[2]):  # Process each color channel separately
-        denoised_channel = bm3d.bm3d_rgb(img[:, :, i], sigma, stage_arg=bm3d.BM3DStages.ALL_STAGES)
-        denoised_channels.append(denoised_channel)
-    # Stack the denoised channels back together
-    denoised_image = np.stack(denoised_channels, axis=-1)
-    return denoised_image
 
 def get_variable_names(list):
     names = []

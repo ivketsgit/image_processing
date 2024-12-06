@@ -3,6 +3,24 @@ import numpy as np
 from opencv import multiple_wtfdn_uint8, multiple_wtfdn_HSV, bm3d_denoise, bm3d_denoise_rgb, PSNR
 from skimage.util import random_noise
 import os
+import bm3d
+
+def bm3d_denoise(img, sigma):
+    denoised_channels = []
+    for i in range(img.shape[2]):  # Process each color channel separately
+        denoised_channel = bm3d.bm3d(img[:, :, i], sigma, stage_arg=bm3d.BM3DStages.ALL_STAGES)
+        denoised_channels.append(denoised_channel)
+    # Stack the denoised channels back together
+    denoised_image = np.stack(denoised_channels, axis=-1)
+    return denoised_image
+def bm3d_denoise_rgb(img, sigma):
+    denoised_channels = []
+    for i in range(img.shape[2]):  # Process each color channel separately
+        denoised_channel = bm3d.bm3d_rgb(img[:, :, i], sigma, stage_arg=bm3d.BM3DStages.ALL_STAGES)
+        denoised_channels.append(denoised_channel)
+    # Stack the denoised channels back together
+    denoised_image = np.stack(denoised_channels, axis=-1)
+    return denoised_image
 
 
 def test(sigma):
