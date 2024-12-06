@@ -1,6 +1,6 @@
 import cv2, time
 import numpy as np
-from opencv import multiple_wtfdn, bm3d_denoise, bm3d_denoise_rgb, PSNR
+from opencv import multiple_wtfdn_uint8, multiple_wtfdn_HSV, bm3d_denoise, bm3d_denoise_rgb, PSNR
 from skimage.util import random_noise
 import os
 
@@ -17,16 +17,22 @@ def test(sigma):
     T = 2*sigma
 
     t1 = time.time()
-    softrec = multiple_wtfdn(imgtf, 3, T, 0)
+    softrec = multiple_wtfdn_uint8(imgtf, 3, T, 0)
     t2 = time.time()
-    hardrec = multiple_wtfdn(imgtf, 3, T, 1)
+    hardrec = multiple_wtfdn_uint8(imgtf, 3, T, 1)
     t3 = time.time()
-    combrec = multiple_wtfdn(imgtf, 3, T, 2)
+    combrec = multiple_wtfdn_uint8(imgtf, 3, T, 2)
     t4 = time.time()
     bm3d_image = bm3d_denoise(imgtf, sigma)
     t5 = time.time()
     blured = cv2.GaussianBlur(imgtf, (5,5) , sigmaX=0)
     t6 = time.time()
+    softrec_hsv = multiple_wtfdn_HSV(imgtf, 3, T, 0)
+    t7 = time.time()
+    hardrec_hsv = multiple_wtfdn_HSV(imgtf, 3, T, 1)
+    t8 = time.time()
+    combrec_hsv = multiple_wtfdn_HSV(imgtf, 3, T, 2)
+    t9 = time.time()
 
 
     # print(np.all(imgtf == imgrec2))
@@ -36,11 +42,14 @@ def test(sigma):
     print("Comb ", PSNR(img_orig, combrec), t4-t3)
     print("bm3d ", PSNR(img_orig, bm3d_image), t5-t4)
     print("blur ", PSNR(img_orig, blured), t6-t5)
+    print("softrec_hsv ", PSNR(img_orig, softrec_hsv), t7-t6)
+    print("hardrec_hsv ", PSNR(img_orig, hardrec_hsv), t8-t7)
+    print("combrec_hsv ", PSNR(img_orig, combrec_hsv), t9-t8)
 
 
     Shrink_factor = 3
-    imgs = [imgtf, softrec, hardrec, combrec, bm3d_image, blured]
-    imgs_name = ["imgtf", "softrec", "hardrec", "combrec", "bm3d_image", "blured"]
+    imgs = [imgtf, softrec, hardrec, combrec, bm3d_image, blured, softrec_hsv, hardrec_hsv, combrec_hsv]
+    imgs_name = ["imgtf", "softrec", "hardrec", "combrec", "bm3d_image", "blured", "softrec_hsv", "hardrec_hsv", "combrec_hsv"]
     directory = "data/"
     if not os.path.exists(directory):
         os.makedirs(directory)
