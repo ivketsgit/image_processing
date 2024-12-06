@@ -16,6 +16,28 @@ def SNR(a1, a2):        #change to PSNR
         ValueError("verkeerde argumenten SNR")
     return np.sum((np.array(a1, dtype=np.float32)-np.array(a2, dtype=np.float32))**2)/(np.shape(a1)[0]*np.shape(a2)[1])
 
+def PSNR(a1, a2):
+    if np.shape(a1) != np.shape(a2):
+        raise ValueError("Input images must have the same dimensions for PSNR calculation.")
+    
+    # Convert inputs to float32 to ensure numerical accuracy
+    a1 = np.array(a1, dtype=np.float32)
+    a2 = np.array(a2, dtype=np.float32)
+    
+    # Compute the Mean Squared Error (MSE)
+    mse = np.mean((a1 - a2) ** 2)
+    
+    # If MSE is zero, the images are identical
+    if mse == 0:
+        return float('inf')  # Infinite PSNR
+    
+    # Compute the maximum pixel value
+    max_pixel = 255.0  # Assuming 8-bit images; change if using a different range
+    
+    # Compute PSNR
+    psnr = 20 * np.log10(max_pixel / np.sqrt(mse))
+    return psnr
+
 def softthresholding(a, T): #soft thresholding
     return a - np.clip(a, -T, T)
 def hardthresholding(a, T):
@@ -101,101 +123,128 @@ print(np.min(test[0]), np.max(test[0]))
 print(np.min(test[1]), np.max(test[1]))
 print(np.min(test[2]), np.max(test[2]))
 
+def run():
+    print("SNR after converting to HSV and back:", SNR(img1, cv2.cvtColor(cv2.cvtColor(img1, cv2.COLOR_RGB2HSV_FULL), cv2.COLOR_HSV2RGB_FULL)))
 
-print("SNR after converting to HSV and back:", SNR(img1, cv2.cvtColor(cv2.cvtColor(img1, cv2.COLOR_RGB2HSV_FULL), cv2.COLOR_HSV2RGB_FULL)))
+    #img1 = cv2.imread('test_images/test_image.jpg')
+    img1 = cv2.imread('test_images/IP_camera.jpg')
+    img1_HSV = cv2.cvtColor(img1, cv2.COLOR_BGR2HSV)
+    img1_gray = cv2.cvtColor(img1, cv2.COLOR_BGR2GRAY)
+    Shrink_factor = 3.5
 
-img_orig = img1
-imgtf = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 10, np.shape(img_orig))), dtype=np.int16), 0, 255), dtype=np.uint8)
-# LL, LH, HL, HH = wtf(imgtf)
+    # #show HSV
+    # imgs = [img1, img1_HSV[:,:,0], img1_HSV[:,:,1], img1_HSV[:,:,2], img1_gray]
+    # for i in range(len(imgs)):
+    #     name = "w_"+str(i)
+    #     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
+    #     cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
+    #     cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
+    #     cv2.imshow(name, imgs[i])
+    # cv2.waitKey(0)
+    # cv2.destroyAllWindows()
 
-# imgs = [LL, LH, HL, HH]
-# for i in range(len(imgs)):
-#     name = "w_"+str(i)
-#     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
-#     cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
-#     cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
-#     cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
-# cv2.waitKey(0)
-# cv2.destroyAllWindows()
+    img_orig = img1
+    imgtf = np.clip(np.array(img_orig + (np.random.normal(0, 10, np.shape(img_orig))), dtype=np.int16), 0, 255)
+    # LL, LH, HL, HH = wtf(imgtf)
 
-# minSNR = [0, 0]    #T, delta SNR
-# for T in range(0, 256):
-#     LL, LHth, HLth, HHth = LL, thresholding(LH, T), thresholding(HL, T), thresholding(HH, T)
-#     imgrec = iwtf(LL, LHth, HLth, HHth)
-#     deltaSNR = SNR(img_orig, imgtf)-SNR(img_orig, imgrec)
-#     if deltaSNR > minSNR[1]:
-#         minSNR[1] = deltaSNR
-#         minSNR[0] = T
+    # imgs = [LL, LH, HL, HH]
+    # for i in range(len(imgs)):
+    #     name = "w_"+str(i)
+    #     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
+    #     cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
+    #     cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
+    #     cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
+    # cv2.waitKey(0)
+    # cv2.destroyAllWindows()
 
-T = 20
+    # minSNR = [0, 0]    #T, delta SNR
+    # for T in range(0, 256):
+    #     LL, LHth, HLth, HHth = LL, thresholding(LH, T), thresholding(HL, T), thresholding(HH, T)
+    #     imgrec = iwtf(LL, LHth, HLth, HHth)
+    #     deltaSNR = SNR(img_orig, imgtf)-SNR(img_orig, imgrec)
+    #     if deltaSNR > minSNR[1]:
+    #         minSNR[1] = deltaSNR
+    #         minSNR[0] = T
 
-t = time.time()
-softrec = multiple_wtfdn_uint8(imgtf, 3, T, 0)
-hardrec = multiple_wtfdn_uint8(imgtf, 3, T, 1)
-combrec = multiple_wtfdn_uint8(imgtf, 3, T, 2)
+    T = 20
 
-print(time.time() -t)
+    t = time.time()
+    softrec = multiple_wtfdn_uint8(imgtf, 3, T, 0)
+    hardrec = multiple_wtfdn_uint8(imgtf, 3, T, 1)
+    combrec = multiple_wtfdn_uint8(imgtf, 3, T, 2)
 
-# print(np.all(imgtf == imgrec2))
-print(SNR(img_orig, imgtf))
-print("Soft ", SNR(img_orig, softrec))
-print("Hard ", SNR(img_orig, hardrec))
-print("Comb ", SNR(img_orig, combrec))
+    print(time.time() -t)
 
-
-Shrink_factor = 3
-imgs = [imgtf, softrec, hardrec, combrec]
-for i in range(len(imgs)):
-    name = str(get_variable_names(imgs)[i])
-    cv2.namedWindow(name, cv2.WINDOW_NORMAL)
-    cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
-    cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
-    cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
-cv2.waitKey(0)
-cv2.destroyAllWindows()
-
-
-T = 40
-softrecHSV = multiple_wtfdn_HSV(imgtf, 3, T, 0)
-hardrecHSV = multiple_wtfdn_HSV(imgtf, 3, T, 1)
-combrecHSV = multiple_wtfdn_HSV(imgtf, 3, T, 2)
-
-print(SNR(img_orig, imgtf))
-print("Soft HSV", SNR(img_orig, softrecHSV))
-print("Hard HSV", SNR(img_orig, hardrecHSV))
-print("Comb HSV", SNR(img_orig, combrecHSV))
-
-Shrink_factor = 3
-imgs = [imgtf, softrecHSV, hardrecHSV, combrecHSV]
-for i in range(len(imgs)):
-    name = str(get_variable_names(imgs)[i])
-    cv2.namedWindow(name, cv2.WINDOW_NORMAL)
-    cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
-    cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
-    cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
-cv2.waitKey(0)
-cv2.destroyAllWindows()
+    # print(np.all(imgtf == imgrec2))
+    print(SNR(img_orig, imgtf))
+    print("Soft ", SNR(img_orig, softrec))
+    print("Hard ", SNR(img_orig, hardrec))
+    print("Comb ", SNR(img_orig, combrec))
 
 
-# cap = cv2.VideoCapture(0) 
-# while True: 
-#     ret, frame = cap.read()
-#     frame = np.clip(np.array(frame + (np.random.normal(0, 10, np.shape(frame))), dtype=np.int16), 0, 255)
-#     cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
-#     cv2.imshow('orig', np.array(frame, dtype=np.uint8))
-#     if cv2.waitKey(1) != -1:
-#         break
-# cap.release()
-# cv2.destroyAllWindows()
+    T = 40
+    softrecHSV = multiple_wtfdn_HSV(imgtf, 3, T, 0)
+    hardrecHSV = multiple_wtfdn_HSV(imgtf, 3, T, 1)
+    combrecHSV = multiple_wtfdn_HSV(imgtf, 3, T, 2)
 
-# cap = cv2.VideoCapture("videos/vtest.avi")
-# while True: 
-#     ret, frame = cap.read()
-#     frame = np.clip(np.array(frame + (np.random.normal(0, 20, np.shape(frame))), dtype=np.int16), 0, 255)
-#     cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
-#     cv2.imshow('orig', np.array(frame, dtype=np.uint8))
-#     cv2.waitKey(0)
-#     if cv2.waitKey(1) != -1:
-#         break
-# cap.release()
-# cv2.destroyAllWindows()
+    print(SNR(img_orig, imgtf))
+    print("Soft HSV", SNR(img_orig, softrecHSV))
+    print("Hard HSV", SNR(img_orig, hardrecHSV))
+    print("Comb HSV", SNR(img_orig, combrecHSV))
+
+    Shrink_factor = 3
+    imgs = [imgtf, softrecHSV, hardrecHSV, combrecHSV]
+    for i in range(len(imgs)):
+        name = str(get_variable_names(imgs)[i])
+        cv2.namedWindow(name, cv2.WINDOW_NORMAL)
+        cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
+        cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
+        cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+
+
+
+    # cap = cv2.VideoCapture("videos/vtest.avi")
+    # while True: 
+    #     ret, frame = cap.read()
+    #     frame = np.clip(np.array(frame + (np.random.normal(0, 20, np.shape(frame))), dtype=np.int16), 0, 255)
+    #     cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
+    #     cv2.imshow('orig', np.array(frame, dtype=np.uint8))
+    #     cv2.waitKey(0)
+    #     if cv2.waitKey(1) != -1:
+    #         break
+    # cap.release()
+    # cv2.destroyAllWindows()
+
+
+
+
+
+    # cap = cv2.VideoCapture(0) 
+    # while True: 
+    #     ret, frame = cap.read()
+    #     frame = np.clip(np.array(frame + (np.random.normal(0, 10, np.shape(frame))), dtype=np.int16), 0, 255)
+    #     cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
+    #     cv2.imshow('orig', np.array(frame, dtype=np.uint8))
+    #     if cv2.waitKey(1) != -1:
+    #         break
+    # cap.release()
+    # cv2.destroyAllWindows()
+
+    cap = cv2.VideoCapture("videos/vtest.avi")
+    i = 0
+    while True: 
+        ret, frame = cap.read()
+        frame = np.clip(np.array(frame + (np.random.normal(0, 20, np.shape(frame))), dtype=np.int16), 0, 255)
+        cv2.imshow('denoised', np.array(multiple_wtfdn(frame, 3, 30, 2), dtype=np.uint8))
+        cv2.imshow('orig', np.array(frame, dtype=np.uint8))
+        cv2.waitKey(0)
+        if i == 10:
+            break
+        i += 1
+    cap.release()
+    cv2.destroyAllWindows()
+
+if __name__ == "__main__":
+    run()
