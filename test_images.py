@@ -1,6 +1,6 @@
 import cv2, time
 import numpy as np
-from opencv import multiple_wtfdn_uint8, multiple_wtfdn_HSV, bm3d_denoise, bm3d_denoise_rgb, PSNR
+from opencv import multiple_wtfdn_uint8, multiple_wtfdn_HSV, PSNR
 from skimage.util import random_noise
 import os
 import bm3d
@@ -27,9 +27,9 @@ def test(sigma):
     img1 = cv2.imread('test_images/lenna.png')
     img_orig = img1
     #frame_normalized = img_orig / 255.0
-    imgtf = np.clip(np.array(img_orig + (np.random.normal(0, sigma, np.shape(img_orig))), dtype=np.int16), 0, 255)
+    imgtf = np.array(np.clip(np.array(img_orig + (np.random.normal(0, sigma, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
     #noisy_frame = random_noise(frame_normalized, mode="gaussian", mean=0, var=sigma)
-
+    
     #imgtf = np.clip(noisy_frame * 255, 0, 255).astype(np.uint8)
 
     T = 2*sigma
