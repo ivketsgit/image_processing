@@ -1,7 +1,8 @@
 import cv2, time
 import numpy as np
-from opencv import multiple_wtfdn, bm3d_denoise_rgb, PSNR, get_variable_names
+from opencv import multiple_wtfdn, bm3d_denoise, bm3d_denoise_rgb, PSNR
 from skimage.util import random_noise
+import os
 
 
 def test(sigma):
@@ -13,7 +14,7 @@ def test(sigma):
 
     #imgtf = np.clip(noisy_frame * 255, 0, 255).astype(np.uint8)
 
-    T = 3*sigma
+    T = 2*sigma
 
     t1 = time.time()
     softrec = multiple_wtfdn(imgtf, 3, T, 0)
@@ -22,7 +23,7 @@ def test(sigma):
     t3 = time.time()
     combrec = multiple_wtfdn(imgtf, 3, T, 2)
     t4 = time.time()
-    bm3d_image = bm3d_denoise_rgb(imgtf, sigma)
+    bm3d_image = bm3d_denoise(imgtf, sigma)
     t5 = time.time()
     blured = cv2.GaussianBlur(imgtf, (5,5) , sigmaX=0)
     t6 = time.time()
@@ -40,17 +41,21 @@ def test(sigma):
     Shrink_factor = 3
     imgs = [imgtf, softrec, hardrec, combrec, bm3d_image, blured]
     imgs_name = ["imgtf", "softrec", "hardrec", "combrec", "bm3d_image", "blured"]
+    directory = "data/"
+    if not os.path.exists(directory):
+        os.makedirs(directory)
+
     for i in range(len(imgs)):
         name = str(imgs_name[i])
         cv2.namedWindow(name, cv2.WINDOW_NORMAL)
-        cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
+        cv2.moveWindow(name, int((i%3)*1920/Shrink_factor), int((i//3)*1080/Shrink_factor))
         cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
         cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
 
-        cv2.imwrite("data/" + name + "_" + str(sigma) + ".png", np.array(imgs[i], dtype=np.uint8))
+        cv2.imwrite(directory + name + "_" + str(sigma) + ".png", np.array(imgs[i], dtype=np.uint8))
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
-test(10)
-test(25)
-test(50)
+test(5) #reletive 0.02
+test(13) #reletive 0.05
+test(51) #reletive 0.2
