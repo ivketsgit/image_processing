@@ -14,7 +14,7 @@ def type_dynoise(frame, type , sigma):
     elif type == 2:
        ret = multiple_wtfdn_uint8(frame, 3, T, 2)
     elif type == 3:
-       ret = bm3d_denoise(frame, sigma)
+       ret = bm3d_denoise(frame, sigma/255)
     elif type == 4:
        ret = cv2.GaussianBlur(frame, (5,5) , sigmaX=0)
     elif type == 5:
@@ -37,7 +37,7 @@ def denoise_video(type = 0, sigma = 5):
     cap.release()
     return store_ref_frames
 
-def test():
+def test(store_ref_frames, store_noisy_frames):
     input_video = "videos/vtest.avi"  # Original video path
     noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
     
@@ -46,7 +46,7 @@ def test():
     i = 0
     dir = "data_video/"
 
-    store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
+    #store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
     
     setting = {"type":0, "sigma":5}
     t1 = time.time()
@@ -55,8 +55,8 @@ def test():
     print(names[i])
     print(t2-t1)
     calc_psnr(store_ref_frames, store_denoised_frames)
-    #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
-    np.save(dir + names[i], store_noisy_frames)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    np.save(dir + names[i], store_denoised_frames)
     i += 1
 
     setting = {"type":1, "sigma":5}
@@ -66,7 +66,7 @@ def test():
     print(names[i])
     print(t2-t1)
     calc_psnr(store_ref_frames, store_denoised_frames)
-    #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
     np.save(dir + names[i], store_noisy_frames)
     i += 1
 
@@ -77,7 +77,7 @@ def test():
     print(names[i])
     print(t2-t1)
     calc_psnr(store_ref_frames, store_denoised_frames)
-    #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
     np.save(dir + names[i], store_noisy_frames)
     i += 1
 
@@ -89,11 +89,11 @@ def test():
     print(names[i])
     print(t2-t1)
     calc_psnr(store_ref_frames, store_denoised_frames)
-    #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
     np.save(dir + names[i], store_noisy_frames)
     i += 1
 
-
+    """
     i=7
     setting = {"type":3, "sigma":5}
     t1 = time.time()
@@ -102,10 +102,10 @@ def test():
     print(names[i])
     print(t2-t1)
     calc_psnr(store_ref_frames, store_denoised_frames)
-    #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
     np.save(dir + names[i], store_noisy_frames)
     i += 1
-
+    """
     #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
 
 
