@@ -190,7 +190,7 @@ if __name__ == "__main__":
 
         #frame_array_float = np.moveaxis(frame_array_float, -1, 0) #  np.transpose(frame_array_float, (1, 2, 0, 3))
 
-        sigma = 1
+        sigma = 0.2
         #denoised_volume = bm4d.bm4d_multichannel(frame_array_float, sigma, stage_arg=bm4d.BM4DStages.ALL_STAGES)
         red_denoised = bm4d.bm4d(transposed_array_red,  sigma, stage_arg=bm4d.BM4DStages.ALL_STAGES)
         green_denoised = bm4d.bm4d(transposed_array_green,  sigma, stage_arg=bm4d.BM4DStages.ALL_STAGES)
