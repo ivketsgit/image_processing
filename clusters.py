@@ -90,7 +90,7 @@ def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideo
                             x - corners[0] : x + w - corners[0],
                         ] = track_objects[frame_idx][obj_idx][6]
 
-        T = sigma
+        T = 0
         if moving_part_denoise == 0:
             # Apply BM4D denoising to the 5-frame array (volume)
             denoised_array = apply_bm4d_denoising_5_frames(array)
@@ -110,7 +110,7 @@ def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideo
         elif moving_part_denoise == 4:
             denoised_array = np.zeros_like(array)
             for i, frame in enumerate(array):
-                denoised_array[i] = multiple_wtfdn_uint8(frame, 3, T, 2)
+                denoised_array[i] = multiple_wtfdn_uint8(frame, 1, T, 2)
 
         # Place denoised objects back on the frame
         for frame_idx, obj_idx in cluster:
@@ -118,3 +118,4 @@ def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideo
             track_objects[frame_idx][obj_idx][6] = denoised_array[
                 frame_idx, y - corners[1]:y + h - corners[1], x - corners[0] : x + w - corners[0], :
             ]
+        

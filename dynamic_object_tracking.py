@@ -102,9 +102,7 @@ from skimage import img_as_float, img_as_ubyte
 import bm4d
 
 
-
-
-if __name__ == "__main__":
+def run_back_avg___moving_wavelt():
     input_video = "videos/vtest.avi"  # Original video path
     noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
 
@@ -119,97 +117,6 @@ if __name__ == "__main__":
     
     img_orig = img1
     store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 5, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
-
-    
-    """
-    loaded_array = np.load('combined_array.npy')
-    i = 0
-    print(loaded_array.dtype)
-    print(np.sum(loaded_array))
-    for loaded_arra in loaded_array:
-        cv2.imshow("loaded_arra",loaded_arra)
-        cv2.waitKey(0)
-        print(i)
-        i += 1
-        
-    """
-    #test(store_ref_frames, store_noisy_frames)
-    """
-    t1 = time.time()
-    frame_array_float = img_as_float(np.stack(store_noisy_frames))
-
-    print(frame_array_float.shape)
-    red_channel = frame_array_float[..., 0]  # Red channel
-    green_channel = frame_array_float[..., 1]  # Green channel
-    blue_channel = frame_array_float[..., 2]  # Blue channel
-    print(frame_array_float.shape)
-
-    try:
-        transposed_array_red = np.transpose(red_channel, (1, 2, 0))
-        transposed_array_green = np.transpose(green_channel, (1, 2, 0))
-        transposed_array_blue = np.transpose(blue_channel, (1, 2, 0))
-
-        red_denoised = bm4d.bm4d(transposed_array_red, sigma_psd=0.05)
-        green_denoised = bm4d.bm4d(transposed_array_green, sigma_psd=0.05)
-        blue_denoised = bm4d.bm4d(transposed_array_blue, sigma_psd=0.05)
-
-        red_denoised = np.transpose(red_denoised, (2, 0, 1))
-        green_denoised = np.transpose(green_denoised, (2, 0, 1))
-        blue_denoised = np.transpose(blue_denoised, (2, 0, 1))
-    except Exception as e:
-        raise RuntimeError(f"BM4D failed with error: {e}")
-
-    # Ensure the denoised channels match the original shape (height, width)
-    #red_denoised_resized = cv2.resize(red_denoised, (width, height))
-    #green_denoised_resized = cv2.resize(green_denoised, (width, height))
-    #blue_denoised_resized = cv2.resize(blue_denoised, (width, height))
-
-    
-    #print("blue_denoised.shape = ", blue_denoised_resized.shape)
-
-    # Combine the denoised channels back into a single image
-    denoised_volume = np.stack(
-        [red_denoised, green_denoised, blue_denoised], axis=-1
-    )
-
-    # Clip values to ensure they are within the valid range [0, 1]
-    denoised_volume = img_as_ubyte(np.clip(denoised_volume, 0, 1))
-    t2 = time.time()
-    print(t2-t1)
-
-
-
-    
-    #denoised_volume = np.load('combined_array.npy')
-    calc_psnr(store_ref_frames, denoised_volume)
-    #display(store_ref_frames, denoised_volume, store_noisy_frames, setting)
-
-    np.save('combined_array.npy',denoised_volume)
-    
-    setting = {"none":0}
-    denoised_volume = np.load('data_video/combrec.npy')
-    calc_psnr(store_ref_frames, denoised_volume,offset=0)
-    display(store_ref_frames, denoised_volume, store_noisy_frames, setting, offset=0)
-    """
-    """
-    setting = {"none":0}
-    denoised_volume = np.load('data_video/blured.npy')
-    frames = []
-    
-    import imageio.v3 as iio
-    import matplotlib.pyplot as plt
-    for i in range(denoised_volume.shape[0]):  # Assuming slices are along the z-axis
-        frames.append(denoised_volume[i, :, :])
-
-    # Save the frames as a GIF
-    output_gif_path = 'denoised_volume.gif'
-    iio.imwrite(output_gif_path, frames, duration=0.1)  # Adjust duration for frame rate
-    
-    calc_psnr(store_ref_frames, denoised_volume,offset=0)
-    calc_psnr(store_ref_frames, store_noisy_frames,offset=0)
-    display(store_ref_frames, denoised_volume, store_noisy_frames, setting, offset=0)
-    """
-    
     # Process the noisy video with the denoising pipeline
     setting = {"window_size":5, 
                "avg_size":20, 
@@ -230,6 +137,115 @@ if __name__ == "__main__":
     
     np.save('combined_array.npy', store_denoised_frames)
     display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+
+if __name__ == "__main__":
+    input_video = "videos/vtest.avi"  # Original video path
+    noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
+
+    
+
+    store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
+
+    #add_noise_to_video(
+    #    input_video, noisy_video, mean=0, var=0.02
+    #)
+    #run_back_avg___moving_wavelt()
+    """
+    img1 = cv2.imread('videos/vtest.avi')
+    
+    
+
+    img1 = np.stack(store_ref_frames)
+    
+    img_orig = img1
+    store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 5, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
+
+    """
+    """
+    loaded_array = np.load('combined_array.npy')
+    i = 0
+    print(loaded_array.dtype)
+    print(np.sum(loaded_array))
+    for loaded_arra in loaded_array:
+        cv2.imshow("loaded_arra",loaded_arra)
+        cv2.waitKey(0)
+        print(i)
+        i += 1
+        
+    """
+    #test(store_ref_frames, store_noisy_frames)
+    t1 = time.time()
+    frame_array_float = img_as_float(np.stack(store_noisy_frames))
+    frame_array_float = frame_array_float[:10]
+
+    print(frame_array_float.shape)
+    red_channel = frame_array_float[..., 0]  # Red channel
+    green_channel = frame_array_float[..., 1]  # Green channel
+    blue_channel = frame_array_float[..., 2]  # Blue channel
+    print(frame_array_float.shape)
+    try:
+        transposed_array_red = np.transpose(red_channel, (1, 2, 0))
+        transposed_array_green = np.transpose(green_channel, (1, 2, 0))
+        transposed_array_blue = np.transpose(blue_channel, (1, 2, 0))
+
+        #frame_array_float = np.moveaxis(frame_array_float, -1, 0) #  np.transpose(frame_array_float, (1, 2, 0, 3))
+
+        sigma = 1
+        #denoised_volume = bm4d.bm4d_multichannel(frame_array_float, sigma, stage_arg=bm4d.BM4DStages.ALL_STAGES)
+        red_denoised = bm4d.bm4d(transposed_array_red,  sigma, stage_arg=bm4d.BM4DStages.ALL_STAGES)
+        green_denoised = bm4d.bm4d(transposed_array_green,  sigma, stage_arg=bm4d.BM4DStages.ALL_STAGES)
+        blue_denoised = bm4d.bm4d(transposed_array_blue,  sigma, stage_arg=bm4d.BM4DStages.ALL_STAGES)
+
+
+        #denoised_volume = np.transpose(denoised_volume, (2, 0, 1, 3))
+        red_denoised = np.transpose(red_denoised, (2, 0, 1))
+        green_denoised = np.transpose(green_denoised, (2, 0, 1))
+        blue_denoised = np.transpose(blue_denoised, (2, 0, 1))
+    except Exception as e:
+        raise RuntimeError(f"BM4D failed with error: {e}")
+    denoised_volume = np.stack(
+        [red_denoised, green_denoised, blue_denoised], axis=-1
+    )
+    denoised_volume = img_as_ubyte(np.clip(denoised_volume, 0, 1))
+    
+    t2 = time.time()
+    print(t2-t1)
+
+
+    
+    #denoised_volume = np.load('combined_array.npy')
+    #denoised_volume = np.load('combined_array.npy')
+    print("psnr denoised")
+    calc_psnr(store_ref_frames, denoised_volume)
+    #display(store_ref_frames, denoised_volume, store_noisy_frames, setting)
+
+    #np.save('combined_array.npy',denoised_volume)
+    
+    setting = {"none":0}
+    print("psnr noise")
+    calc_psnr(store_ref_frames, store_noisy_frames,offset=0)
+    display(store_ref_frames, denoised_volume, store_noisy_frames, setting, offset=0)
+    
+    """
+    setting = {"none":0}
+    denoised_volume = np.load('data_video/blured.npy')
+    frames = []
+    
+    import imageio.v3 as iio
+    import matplotlib.pyplot as plt
+    for i in range(denoised_volume.shape[0]):  # Assuming slices are along the z-axis
+        frames.append(denoised_volume[i, :, :])
+
+    # Save the frames as a GIF
+    output_gif_path = 'denoised_volume.gif'
+    iio.imwrite(output_gif_path, frames, duration=0.1)  # Adjust duration for frame rate
+    
+    calc_psnr(store_ref_frames, denoised_volume,offset=0)
+    calc_psnr(store_ref_frames, store_noisy_frames,offset=0)
+    display(store_ref_frames, denoised_volume, store_noisy_frames, setting, offset=0)
+    """
+    
+    
 
     # setting = {"window_size":5, 
     #            "avg_size":40, 
