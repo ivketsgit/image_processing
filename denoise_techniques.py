@@ -1,6 +1,6 @@
 import numpy as np
 import bm4d
-import vnlb
+# import vnlb
 from skimage import img_as_float, img_as_ubyte
 
 def apply_bm4d_denoising_5_frames(frame_array):
@@ -73,7 +73,7 @@ def ML_denoising_5_frames(frame_array):
     #print("start")
 
     #print(frame_array.min(), frame_array.max(), frame_array.dtype, frame_array.shape)    
-    deno, basic, dtime = vnlb.denoise(frame_array, 20.0,verbose=False)
+    # deno, basic, dtime = vnlb.denoise(frame_array, 20.0,verbose=False)
     #print("Denoise time", dtime)
     return deno  # Convert back to uint8
 
