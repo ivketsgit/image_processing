@@ -1,8 +1,7 @@
 import cv2
 import time 
 import numpy as np
-from dynamic_object_tracking import load_ref_and_noisy_frames
-from psnr_and_display import display, calc_psnr
+from psnr_and_display import display, calc_psnr, load_ref_and_noisy_frames
 from opencv import multiple_wtfdn_uint8, multiple_wtfdn_HSV
 from test_images import bm3d_denoise, wiener_filter_color
 
@@ -49,7 +48,7 @@ def test():
 
     store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
     
-    setting = {"type":0, "sigma":13}
+    setting = {"type":0, "sigma":5}
     t1 = time.time()
     store_denoised_frames = denoise_video(**setting)
     t2 = time.time()
@@ -60,7 +59,7 @@ def test():
     np.save(dir + names[i], store_noisy_frames)
     i += 1
 
-    setting = {"type":1, "sigma":13}
+    setting = {"type":1, "sigma":5}
     t1 = time.time()
     store_denoised_frames = denoise_video(**setting)
     t2 = time.time()
@@ -71,7 +70,7 @@ def test():
     np.save(dir + names[i], store_noisy_frames)
     i += 1
 
-    setting = {"type":2, "sigma":13}
+    setting = {"type":2, "sigma":5}
     t1 = time.time()
     store_denoised_frames = denoise_video(**setting)
     t2 = time.time()
@@ -83,7 +82,7 @@ def test():
     i += 1
 
 
-    setting = {"type":4, "sigma":13}
+    setting = {"type":4, "sigma":5}
     t1 = time.time()
     store_denoised_frames = denoise_video(**setting)
     t2 = time.time()
@@ -94,40 +93,9 @@ def test():
     np.save(dir + names[i], store_noisy_frames)
     i += 1
 
-    setting = {"type":5, "sigma":13}
-    t1 = time.time()
-    store_denoised_frames = denoise_video(**setting)
-    t2 = time.time()
-    print(names[i])
-    print(t2-t1)
-    calc_psnr(store_ref_frames, store_denoised_frames)
-    #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
-    np.save(dir + names[i], store_noisy_frames)
-    i += 1
 
-    setting = {"type":6, "sigma":13}
-    t1 = time.time()
-    store_denoised_frames = denoise_video(**setting)
-    t2 = time.time()
-    print(names[i])
-    print(t2-t1)
-    calc_psnr(store_ref_frames, store_denoised_frames)
-    #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
-    np.save(dir + names[i], store_noisy_frames)
-    i += 1
-
-    setting = {"type":7, "sigma":13}
-    t1 = time.time()
-    store_denoised_frames = denoise_video(**setting)
-    t2 = time.time()
-    print(names[i])
-    print(t2-t1)
-    calc_psnr(store_ref_frames, store_denoised_frames)
-    #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
-    np.save(dir + names[i], store_noisy_frames)
-    i += 1
-    
-    setting = {"type":3, "sigma":13}
+    i=7
+    setting = {"type":3, "sigma":5}
     t1 = time.time()
     store_denoised_frames = denoise_video(**setting)
     t2 = time.time()

@@ -142,14 +142,8 @@ def test(sigma):
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
-<<<<<<< HEAD
-# test(5) #reletive 0.02
-# test(13) #reletive 0.05
-# test(51) #reletive 0.2
-=======
 
 if __name__ == "__main__":
     test(5) #reletive 0.02
     test(13) #reletive 0.05
     test(51) #reletive 0.2
->>>>>>> 27b7eb9fed42e478a388741b6c0d06d8faf5f9fe
