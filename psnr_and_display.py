@@ -3,8 +3,8 @@ import numpy as np
 import json
 import os
 
-def calc_psnr(store_ref_frames, store_denoised_frames):
-    store_ref_frames = store_ref_frames[4:4+len(store_denoised_frames)]
+def calc_psnr(store_ref_frames, store_denoised_frames, offset=4):
+    store_ref_frames = store_ref_frames[offset:offset+len(store_denoised_frames)]
     store_denoised_frames = store_denoised_frames
     psnr_per_frame = []
     for ref_frame, denoised_frame in zip(store_ref_frames, store_denoised_frames):
@@ -16,7 +16,8 @@ def calc_psnr(store_ref_frames, store_denoised_frames):
         max_pixel = 255.0  # Adjust if using a different range
         psnr = 10 * np.log10((max_pixel ** 2) / mse)
         psnr_per_frame.append(psnr)
-    print("psnr_per_frame = ",psnr_per_frame)
+    #print("psnr_per_frame = ",psnr_per_frame)
+    print("avg psnr = ", sum(psnr_per_frame)/len(psnr_per_frame))
 
     mse = 0
     i = 0
@@ -49,12 +50,12 @@ def get_unique_dir(dir):
     os.mkdir(dir_created)
     return dir_created
     
-def display(store_ref_frames, store_denoised_frames, store_noisy_frames, setting):
-    store_ref_frames = store_ref_frames[4:4+len(store_denoised_frames)]
-    store_noisy_frames = store_noisy_frames[4:4+len(store_denoised_frames)]
+def display(store_ref_frames, store_denoised_frames, store_noisy_frames, setting,offset = 4):
+    store_ref_frames = store_ref_frames[offset:offset+len(store_denoised_frames)]
+    store_noisy_frames = store_noisy_frames[offset:offset+len(store_denoised_frames)]
     frame_index = 0
     min_index = 0
-    max_index = min(len(store_ref_frames),len(store_denoised_frames))-1
+    max_index = min(len(store_ref_frames),len(store_denoised_frames), len(store_noisy_frames))-1
     while True:
         cv2.imshow("comb window", np.hstack((store_ref_frames[frame_index], store_noisy_frames[frame_index], store_denoised_frames[frame_index])))
         key = cv2.waitKey(0) & 0xFF  # Wait for a key press

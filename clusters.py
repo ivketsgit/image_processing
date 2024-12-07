@@ -41,7 +41,7 @@ def link_clusters(linked_with, track_objects):
             clusters.append(cluster)
     return clusters
 
-def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideos, frame_og, sigma = 0.02):
+def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideos, frame_og, sigma):
     # Process clusters        
     for cluster in clusters:
         corners = [
