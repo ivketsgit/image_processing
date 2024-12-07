@@ -3,7 +3,8 @@ import torch
 import cv2
 
 from denoise_techniques import apply_bm4d_denoising_5_frames, ML_denoising_5_frames
-from opencv import multiple_wtfdn, bm3d_denoise_rgb
+from opencv import multiple_wtfdn, multiple_wtfdn_uint8
+from test_images import bm3d_denoise_rgb
 
 
 def is_point_in_square(dot_center, corners):
@@ -40,7 +41,7 @@ def link_clusters(linked_with, track_objects):
             clusters.append(cluster)
     return clusters
 
-def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideos, past_frames):
+def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideos, frame_og, sigma = 0.02):
     # Process clusters        
     for cluster in clusters:
         corners = [
@@ -58,11 +59,22 @@ def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideo
 
         size_x = corners[2] - corners[0]
         size_y = corners[3] - corners[1]
+        max_size_x = frame_og.shape[1]
+        max_size_y = frame_og.shape[0]
+        if size_x % 2 == 1:  
+            size_x += 1   
+            if corners[2] == max_size_x:
+                corners[0] -= 1
+            else:
+                corners[2] += 1 
+        if size_y % 2 == 1:  
+            size_y += 1   
+            if corners[3] == max_size_y:
+                corners[1] -= 1
+            else:
+                corners[3] += 1   
         array = np.zeros(
             (len(track_objects), size_y, size_x, 3), dtype=np.uint8
-        )
-        masks = np.zeros(
-            (len(track_objects), size_y, size_x), dtype=np.uint8
         )
         #print("sum(array)" , sum([np.sum(mask) for mask in array]))
         
@@ -77,50 +89,28 @@ def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideo
                             y - corners[1] : y + h - corners[1],
                             x - corners[0] : x + w - corners[0],
                         ] = track_objects[frame_idx][obj_idx][6]
-                
-                target_region = array[
-                    frame_idx,
-                    y - corners[1] : y + h - corners[1],
-                    x - corners[0] : x + w - corners[0],
-                ]
-            """
-            object_region = track_objects[frame_idx][obj_idx][6]  # This is assumed to be the region of the object (shape: h, w, 3)
-            
-            #check datatype because of vnlb
-            if isinstance(object_region, torch.Tensor):
-                # Move to CPU if it's on GPU, then convert to NumPy
-                object_region_np = object_region.cpu().numpy()
-            else:
-                object_region_np = object_region  # If it's already a NumPy array
 
-            # Resize the object region to match the target region size
-            
-            object_region_resized = cv2.resize(
-                object_region_np, (target_region.shape[1], target_region.shape[0])
-            )
-
-            # Now we can safely assign the resized object region to the target region
-            #target_region[:] = object_region_resized
-            """
-        
+        T = sigma
         if moving_part_denoise == 0:
             # Apply BM4D denoising to the 5-frame array (volume)
             denoised_array = apply_bm4d_denoising_5_frames(array)
         elif moving_part_denoise == 1:
             denoised_array = ML_denoising_5_frames(array)
+            if isinstance(denoised_array, torch.Tensor):
+                # Move to CPU if it's on GPU, then convert to NumPy
+                denoised_array = denoised_array.cpu().numpy()
         elif moving_part_denoise == 2:
-            T = 30
+            denoised_array = np.zeros_like(array)
             for i, frame in enumerate(array):
-                array[i] = multiple_wtfdn(frame, 3, T, 2)
+                denoised_array[i] = multiple_wtfdn(frame, 3, T, 2)
         elif moving_part_denoise == 3:
+            denoised_array = np.zeros_like(array)
             for i, frame in enumerate(array):
-                array[i] = bm3d_denoise_rgb(frame, 10)
-
-        
-
-        if isinstance(denoised_array, torch.Tensor):
-            # Move to CPU if it's on GPU, then convert to NumPy
-            denoised_array = denoised_array.cpu().numpy()
+                denoised_array[i] = bm3d_denoise_rgb(frame, 10)
+        elif moving_part_denoise == 4:
+            denoised_array = np.zeros_like(array)
+            for i, frame in enumerate(array):
+                denoised_array[i] = multiple_wtfdn_uint8(frame, 3, T, 2)
 
         # Place denoised objects back on the frame
         for frame_idx, obj_idx in cluster:

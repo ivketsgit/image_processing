@@ -83,6 +83,6 @@ def test(sigma):
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
-test(5) #reletive 0.02
-test(13) #reletive 0.05
-test(51) #reletive 0.2
+# test(5) #reletive 0.02
+# test(13) #reletive 0.05
+# test(51) #reletive 0.2

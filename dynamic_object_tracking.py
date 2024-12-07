@@ -105,9 +105,9 @@ if __name__ == "__main__":
     input_video = "videos/vtest.avi"  # Original video path
     noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
 
-    #add_noise_to_video(
+    # add_noise_to_video(
     #    input_video, noisy_video, mean=0, var=0.02
-    #)
+    # )
 
     store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
     """
@@ -212,11 +212,11 @@ if __name__ == "__main__":
     
     setting = {"window_size":5, 
                "avg_size":20, 
-               "ealry_stop_step":60, 
+               "ealry_stop_step":10, 
                "merge_kernels":True, 
                "add_background_of_bm4d":False, 
-               "background_denoise":3,
-               "moving_part_denoise":0,
+               "background_denoise":0,
+               "moving_part_denoise":4,
                "mask_over_moving_part_is_square":False,
                "fill_subvideos":False}
     store_denoised_frames = frame_differencing(**setting)
