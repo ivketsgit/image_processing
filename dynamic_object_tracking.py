@@ -177,6 +177,8 @@ def calc_avg_frame(frame_og, frames_avgs, avg_size, median_frame, background_den
     #use globel median (slow moving parts will disapair)
     elif background_denoise == 2:
         avg_frame = median_frame.copy()
+    elif background_denoise == 3:
+        avg_frame = multiple_wtfdn_uint8(frame_og, 2, 36)
     return avg_frame
 
 
@@ -358,27 +360,49 @@ if __name__ == "__main__":
     calc_psnr(store_ref_frames, store_denoised_frames)
 
     
-    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
-    """
+    # np.save('combined_array.npy avg 40', store_denoised_frames)
+    # display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+
+    # setting = {"window_size":5, 
+    #            "avg_size":40, 
+    #            "ealry_stop_step":60, 
+    #            "merge_kernels":True, 
+    #            "add_background_of_bm4d":False, 
+    #            "background_denoise":1,
+    #            "moving_part_denoise":0,
+    #            "mask_over_moving_part_is_square":False,
+    #            "fill_subvideos":False}
+    # store_denoised_frames = frame_differencing(**setting)
+    # calc_psnr(store_ref_frames, store_denoised_frames)
     
+    # np.save('combined_array.npy median 40', store_denoised_frames)
+    # display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    # setting = {"window_size":5, 
+    #            "avg_size":20, 
+    #            "ealry_stop_step":60, 
+    #            "merge_kernels":True, 
+    #            "add_background_of_bm4d":False, 
+    #            "background_denoise":2,
+    #            "moving_part_denoise":0,
+    #            "mask_over_moving_part_is_square":False,
+    #            "fill_subvideos":False}
+    # store_denoised_frames = frame_differencing(**setting)
+    # calc_psnr(store_ref_frames, store_denoised_frames)
+    
+    # display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    
+    setting = {"window_size":5, 
+               "avg_size":20, 
+               "ealry_stop_step":60, 
+               "merge_kernels":True, 
+               "add_background_of_bm4d":False, 
+               "background_denoise":3,
+               "moving_part_denoise":0,
+               "mask_over_moving_part_is_square":False,
+               "fill_subvideos":False}
+    store_denoised_frames = frame_differencing(**setting)
+    calc_psnr(store_ref_frames, store_denoised_frames)
+    
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    

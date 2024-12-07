@@ -89,7 +89,7 @@ def iwtf(LL, LH, HL, HH):
     return imgrec
 
 def multiple_wtfdn(img, i, T, hard = 0, k = 0):
-    if 2**32-2 < 4**k*256-1:
+    if 2**32-1 < 4**k*256-1:
         ValueError("number representation error")
     img = np.array(img, dtype=np.int32)
     LL, LH, HL, HH = wtf(img)
@@ -109,8 +109,31 @@ def multiple_wtfdn(img, i, T, hard = 0, k = 0):
 def multiple_wtfdn_uint8(img, i, T, hard = 0, k = 0):
     return np.array(multiple_wtfdn(img, i, T, hard, k), dtype = np.uint8)
 
+def multiple_wtfdnwrap(img, i, T, hard = 0, k = 0):
+    if 2**32-1 < 4**k*256-1:
+        ValueError("number representation error")
+    img = np.array(img, dtype=np.int32)
+    LL, LH, HL, HH = wtf(img)
+    if hard == 0:
+        LL, LHth, HLth, HHth = LL, softthresholding(LH, T), softthresholding(HL, T), softthresholding(HH, T)
+    elif hard == 1:
+        LL, LHth, HLth, HHth = LL, hardthresholding(LH, T), hardthresholding(HL, T), hardthresholding(HH, T)
+    elif hard == 2:
+        LL, LHth, HLth, HHth = LL, comb(LH, T, 2**(k+1)*256-1), comb(HL, T, 2**(k+1)*256-1), comb(HH, T, 2**(k+1)*256-1)
+    if i>1:
+        if np.shape(LL)[0]%2 == 1 or np.shape(LL)[1]%2 == 1:
+            ValueError("stopped because shape is not even in each dim, i=", i)
+        else:
+            LL = multiple_wtfdn(LL, i-1, T, hard, k = k+1)
+    return iwtf(LL, LHth, HLth, HHth)%(4**k*256-1)
+
+def multiple_wtfdn_uint8wrap(img, i, T, hard = 0, k = 0):
+    return np.array(multiple_wtfdnwrap(img, i, T, hard, k), dtype = np.uint8)
+
 def multiple_wtfdn_HSV(img, i, T, hard = 0, k = 0):
     img = cv2.cvtColor(img, cv2.COLOR_RGB2HSV_FULL)
+    img[:,:,0] = multiple_wtfdn_uint8wrap(img[:,:,0], i, T, 1, k)
+    img[:,:,1] = multiple_wtfdn_uint8(img[:,:,1], i, T, hard, k)
     img[:,:,2] = multiple_wtfdn_uint8(img[:,:,2], i, T, hard, k)
     return cv2.cvtColor(img, cv2.COLOR_HSV2RGB_FULL)
 
@@ -160,29 +183,30 @@ def run():
     # cv2.waitKey(0)
     # cv2.destroyAllWindows()
 
-    minSNR = [0, 0]    #T, delta SNR
-    for T in range(0, 256):
-        imgrec = multiple_wtfdn_uint8(imgtf, 3, T, 0)
-        deltaSNR = SNR(img_orig, imgtf)-SNR(img_orig, imgrec)
-        if deltaSNR > minSNR[1]:
-            minSNR[1] = deltaSNR
-            minSNR[0] = T
+    # minSNR = [0, 0]    #T, delta SNR
+    # for T in range(0, 256):
+    #     imgrec = multiple_wtfdn_uint8(imgtf, 3, T)
+    #     deltaSNR = PSNR(img_orig, imgrec)-PSNR(img_orig, imgtf)
+    #     if deltaSNR > minSNR[1]:
+    #         minSNR[1] = deltaSNR
+    #         minSNR[0] = T
+    #         print(minSNR)
 
-    T = minSNR[0]
+    T = 36
     print(T)
 
     t = time.time()
-    softrec = multiple_wtfdn_uint8(imgtf, 3, T, 0)
-    hardrec = multiple_wtfdn_uint8(imgtf, 3, T, 1)
-    combrec = multiple_wtfdn_uint8(imgtf, 3, T, 2)
+    softrec = multiple_wtfdn_uint8(imgtf, 2, T, 0)
+    hardrec = multiple_wtfdn_uint8(imgtf, 2, T, 1)
+    combrec = multiple_wtfdn_uint8(imgtf, 2, T, 2)
 
     print(time.time() -t)
 
     # print(np.all(imgtf == imgrec2))
-    print(SNR(img_orig, imgtf))
-    print("Soft ", SNR(img_orig, softrec))
-    print("Hard ", SNR(img_orig, hardrec))
-    print("Comb ", SNR(img_orig, combrec))
+    print(PSNR(img_orig, imgtf))
+    print("Soft ", PSNR(img_orig, softrec))
+    print("Hard ", PSNR(img_orig, hardrec))
+    print("Comb ", PSNR(img_orig, combrec))
 
     Shrink_factor = 3
     imgs = [imgtf, softrec, hardrec, combrec]
@@ -196,17 +220,27 @@ def run():
     cv2.destroyAllWindows()
 
 
-    # softrecHSV = multiple_wtfdn_HSV(imgtf, 3, T, 0)
-    # hardrecHSV = multiple_wtfdn_HSV(imgtf, 3, T, 1)
-    # combrecHSV = multiple_wtfdn_HSV(imgtf, 3, T, 2)
+    # softrecHSV = multiple_wtfdn_HSV(imgtf, 2, T, 0)
+    # hardrecHSV = multiple_wtfdn_HSV(imgtf, 2, T, 1)
+    # combrecHSV = multiple_wtfdn_HSV(imgtf, 2, T, 2)
 
-    # print(SNR(img_orig, imgtf))
-    # print("Soft HSV", SNR(img_orig, softrecHSV))
-    # print("Hard HSV", SNR(img_orig, hardrecHSV))
-    # print("Comb HSV", SNR(img_orig, combrecHSV))
+    # print(PSNR(img_orig, imgtf))
+    # print("Soft HSV", PSNR(img_orig, softrecHSV))
+    # print("Hard HSV", PSNR(img_orig, hardrecHSV))
+    # print("Comb HSV", PSNR(img_orig, combrecHSV))
 
     # Shrink_factor = 3
     # imgs = [imgtf, softrecHSV, hardrecHSV, combrecHSV]
+    # for i in range(len(imgs)):
+    #     name = str(i)
+    #     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
+    #     cv2.moveWindow(name, int((i%2)*1920/Shrink_factor), int((i//2)*1080/Shrink_factor))
+    #     cv2.resizeWindow(name, int(1920/Shrink_factor), int(1080/Shrink_factor))
+    #     cv2.imshow(name, np.array(imgs[i], dtype=np.uint8))     # for reference, it will cut off negative values
+    # cv2.waitKey(0)
+    # cv2.destroyAllWindows()
+
+    # imgs = [img_orig, imgtf, softrec, softrecHSV]
     # for i in range(len(imgs)):
     #     name = str(i)
     #     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
