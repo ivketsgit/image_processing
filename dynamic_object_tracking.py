@@ -45,7 +45,8 @@ def calc_avg_frame(frame_og, frames_avgs, avg_size, median_frame, background_den
 
 
 def frame_differencing(window_size=5, avg_size=10, ealry_stop_step=10, merge_kernels=True, add_background_of_bm4d=False, background_denoise=1,moving_part_denoise=0,mask_over_moving_part_is_square=False, fill_subvideos=True, sigma=5):
-    cap = cv2.VideoCapture("videos/noisy_vtest.avi")
+
+    cap = cv2.VideoCapture("videos/test.avi")
     current_pos = cap.get(cv2.CAP_PROP_POS_FRAMES)#find start of caps pointer
     median_frame = median_background_estimation(cap)
     cap.set(cv2.CAP_PROP_POS_FRAMES, current_pos)#return caps pointer to te start
@@ -55,19 +56,16 @@ def frame_differencing(window_size=5, avg_size=10, ealry_stop_step=10, merge_ker
     linked_with = defaultdict(list)
     frame_og = median_frame.copy()
     frames_avgs = []
-    past_frames = []
     start_up = False
     store_denoised_frames = []
     i = 0
     while True:
-        print(i)
         if len(track_objects) == window_size:
             start_up = True
             # Perform analysis only when the sliding window is full
             linked_with.clear()
             clusters = link_clusters(linked_with, track_objects)
             denoise_clusters(clusters, track_objects,moving_part_denoise,fill_subvideos,frame_og, sigma)
-            print("denoised frame")
 
 
         if start_up:    
@@ -103,6 +101,25 @@ def frame_differencing(window_size=5, avg_size=10, ealry_stop_step=10, merge_ker
 from skimage import img_as_float, img_as_ubyte
 import bm4d
 
+def make_other_noisy_video(store_noisy_frames):
+
+    
+    height = store_noisy_frames.shape[1]
+    width = store_noisy_frames.shape[2]
+
+    fps = 10
+    output_file = 'videos/test.avi'
+    fourcc = cv2.VideoWriter_fourcc(*'XVID')  # You can use other codecs like 'MJPG', 'MP4V', etc.
+    out = cv2.VideoWriter(output_file, fourcc, fps, (width, height))
+
+    # Write frames to the video
+    for frame in store_noisy_frames:
+        print(frame)
+        out.write(frame)  # Merge required for grayscale frames to match expected input format
+
+    # Release the video writer
+    out.release()
+    return store_noisy_frames
 
 def run_back_avg___moving_wavelt():
     input_video = "videos/vtest.avi"  # Original video path
@@ -111,23 +128,29 @@ def run_back_avg___moving_wavelt():
     #add_noise_to_video(
     #    input_video, noisy_video, mean=0, var=0.02
     #)
-    img1 = cv2.imread('videos/vtest.avi')
+    #img1 = cv2.imread('videos/vtest.avi')
     
     store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
 
     img1 = np.stack(store_ref_frames)
     
     img_orig = img1
+    
+    #store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 5, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
+
     store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 5, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
+
+    #make_other_noisy_video(store_noisy_frames)
+
     # Process the noisy video with the denoising pipeline
     setting = {"window_size":5, 
                "avg_size":20, 
-               "ealry_stop_step":1000, 
+               "ealry_stop_step":100, 
                "merge_kernels":True, 
                "add_background_of_bm4d":False, 
                "background_denoise":0,
                "moving_part_denoise":4,
-               "mask_over_moving_part_is_square":False,
+               "mask_over_moving_part_is_square":True,
                "fill_subvideos":True,
                "sigma":5}
     t1 = time.time()
@@ -135,22 +158,23 @@ def run_back_avg___moving_wavelt():
     t2 = time.time()
     print("time = ", t2 - t1)
     calc_psnr(store_ref_frames, store_denoised_frames)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
 
 def run_back_avg___moving_bm3d():
     input_video = "videos/vtest.avi"  # Original video path
     noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
 
-    add_noise_to_video(
-        input_video, noisy_video, mean=0, var=0.02
-    )
-    img1 = cv2.imread('videos/vtest.avi')
+    #add_noise_to_video(
+    #    input_video, noisy_video, mean=0, var=0.02
+    #)
+    #img1 = cv2.imread('videos/vtest.avi')
     
     store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
 
-    img1 = np.stack(store_ref_frames)
+    #img1 = np.stack(store_ref_frames)
     
-    img_orig = img1
-    store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 5, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
+    #img_orig = img1
+    #store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 5, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
     # Process the noisy video with the denoising pipeline
     setting = {"window_size":5, 
                "avg_size":20, 
@@ -183,8 +207,8 @@ if __name__ == "__main__":
     #add_noise_to_video(
     #    input_video, noisy_video, mean=0, var=0.02
     #)
-    #run_back_avg___moving_wavelt()
-    run_back_avg___moving_bm3d()
+    run_back_avg___moving_wavelt()
+    #run_back_avg___moving_bm3d()
     
     """
     img1 = cv2.imread('videos/vtest.avi')
