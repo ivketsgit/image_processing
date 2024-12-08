@@ -14,7 +14,7 @@ def type_dynoise(frame, type , sigma):
     elif type == 2:
        ret = multiple_wtfdn_uint8(frame, 3, T, 2)
     elif type == 3:
-       ret = bm3d_denoise(frame, sigma/255)
+       ret = bm3d_denoise(frame, sigma)
     elif type == 4:
        ret = cv2.GaussianBlur(frame, (5,5) , sigmaX=0)
     elif type == 5:
@@ -26,22 +26,24 @@ def type_dynoise(frame, type , sigma):
     return ret
 
 def denoise_video(type = 0, sigma = 5):    
-    cap = cv2.VideoCapture("videos/noisy_vtest.avi")
+    cap = cv2.VideoCapture("videos/test.avi")
     store_ref_frames = []
+    i = 0
     while True:
         ret, frame = cap.read()
-        if not ret:
+        if not ret or i > 30:
             break
         denoised = type_dynoise(frame, type, sigma)
         store_ref_frames.append(denoised)
+        i += 1
     cap.release()
     return store_ref_frames
 
 def test(store_ref_frames, store_noisy_frames):
     input_video = "videos/vtest.avi"  # Original video path
-    noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
+    noisy_video = "videos/test.avi"  # Path to save the noisy video
     
-
+    """
     names = ["softrec.npy", "hardrec.npy", "combrec.npy", "blured.npy", "softrec_hsv.npy", "hardrec_hsv.npy", "combrec_hsv.npy", "bm3d_image.npy"]
     i = 0
     dir = "data_video/"
@@ -54,8 +56,8 @@ def test(store_ref_frames, store_noisy_frames):
     t2 = time.time()
     print(names[i])
     print(t2-t1)
-    calc_psnr(store_ref_frames, store_denoised_frames)
-    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    calc_psnr(store_ref_frames, store_denoised_frames,offset=0)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting,offset=0)
     np.save(dir + names[i], store_denoised_frames)
     i += 1
 
@@ -65,8 +67,8 @@ def test(store_ref_frames, store_noisy_frames):
     t2 = time.time()
     print(names[i])
     print(t2-t1)
-    calc_psnr(store_ref_frames, store_denoised_frames)
-    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    calc_psnr(store_ref_frames, store_denoised_frames,offset=0)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting,offset=0)
     np.save(dir + names[i], store_noisy_frames)
     i += 1
 
@@ -76,8 +78,8 @@ def test(store_ref_frames, store_noisy_frames):
     t2 = time.time()
     print(names[i])
     print(t2-t1)
-    calc_psnr(store_ref_frames, store_denoised_frames)
-    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    calc_psnr(store_ref_frames, store_denoised_frames,offset=0)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting,offset=0)
     np.save(dir + names[i], store_noisy_frames)
     i += 1
 
@@ -88,24 +90,26 @@ def test(store_ref_frames, store_noisy_frames):
     t2 = time.time()
     print(names[i])
     print(t2-t1)
-    calc_psnr(store_ref_frames, store_denoised_frames)
-    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    calc_psnr(store_ref_frames, store_denoised_frames,offset=0)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting,offset=0)
     np.save(dir + names[i], store_noisy_frames)
     i += 1
-
     """
+    
     i=7
-    setting = {"type":3, "sigma":5}
+    names = ["softrec.npy", "hardrec.npy", "combrec.npy", "blured.npy", "softrec_hsv.npy", "hardrec_hsv.npy", "combrec_hsv.npy", "bm3d_image.npy"]
+    dir = "data_video/"
+    setting = {"type":3, "sigma":13}
     t1 = time.time()
     store_denoised_frames = denoise_video(**setting)
     t2 = time.time()
     print(names[i])
     print(t2-t1)
-    calc_psnr(store_ref_frames, store_denoised_frames)
-    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
+    calc_psnr(store_ref_frames, store_denoised_frames,offset=0)
+    display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting,offset=0)
     np.save(dir + names[i], store_noisy_frames)
     i += 1
-    """
+    
     #display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
 
 

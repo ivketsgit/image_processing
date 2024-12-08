@@ -3,7 +3,7 @@ import bm4d
 # import vnlb
 from skimage import img_as_float, img_as_ubyte
 
-def apply_bm4d_denoising_5_frames(frame_array):
+def apply_bm4d_denoising_5_frames(frame_array, sigma=0.01):
     """
     BM4D denoising to a 5-frame array, channels separate
 
@@ -26,10 +26,10 @@ def apply_bm4d_denoising_5_frames(frame_array):
         transposed_array_red = np.transpose(red_channel, (1, 2, 0))
         transposed_array_green = np.transpose(green_channel, (1, 2, 0))
         transposed_array_blue = np.transpose(blue_channel, (1, 2, 0))
-
-        red_denoised = bm4d.bm4d(transposed_array_red, sigma_psd=0.1)
-        green_denoised = bm4d.bm4d(transposed_array_green, sigma_psd=0.1)
-        blue_denoised = bm4d.bm4d(transposed_array_blue, sigma_psd=0.1)
+        
+        red_denoised = bm4d.bm4d(transposed_array_red, sigma_psd=sigma)
+        green_denoised = bm4d.bm4d(transposed_array_green, sigma_psd=sigma)
+        blue_denoised = bm4d.bm4d(transposed_array_blue, sigma_psd=sigma)
 
         red_denoised = np.transpose(red_denoised, (2, 0, 1))
         green_denoised = np.transpose(green_denoised, (2, 0, 1))

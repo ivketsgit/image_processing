@@ -90,10 +90,10 @@ def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideo
                             x - corners[0] : x + w - corners[0],
                         ] = track_objects[frame_idx][obj_idx][6]
 
-        T = 0
+        T = 2*sigma
         if moving_part_denoise == 0:
             # Apply BM4D denoising to the 5-frame array (volume)
-            denoised_array = apply_bm4d_denoising_5_frames(array)
+            denoised_array = apply_bm4d_denoising_5_frames(array, sigma/255)
         elif moving_part_denoise == 1:
             denoised_array = ML_denoising_5_frames(array)
             if isinstance(denoised_array, torch.Tensor):
@@ -110,7 +110,7 @@ def denoise_clusters(clusters, track_objects, moving_part_denoise, fill_subvideo
         elif moving_part_denoise == 4:
             denoised_array = np.zeros_like(array)
             for i, frame in enumerate(array):
-                denoised_array[i] = multiple_wtfdn_uint8(frame, 1, T, 2)
+                denoised_array[i] = multiple_wtfdn_uint8(frame, 3, T, 2)
 
         # Place denoised objects back on the frame
         for frame_idx, obj_idx in cluster:

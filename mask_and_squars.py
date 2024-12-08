@@ -4,7 +4,7 @@ import numpy as np
 def merge_kernels_function(mask):
     kernel_dilate = np.ones((15, 15), np.uint8)
     mask_dilated = cv2.dilate(mask, kernel_dilate)
-    kernel_erode = np.ones((12, 12), np.uint8)
+    kernel_erode = np.ones((15, 15), np.uint8)
     mask_reduced = cv2.erode(mask_dilated, kernel_erode)
 
     #create contours around merged masks

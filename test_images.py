@@ -5,6 +5,7 @@ from skimage.util import random_noise
 import os
 import bm3d
 from scipy.fft import fft2, ifft2, fftshift, ifftshift
+from skimage import img_as_float, img_as_ubyte
 
 def bm3d_denoise(img, sigma):
     denoised_channels = []
@@ -12,8 +13,9 @@ def bm3d_denoise(img, sigma):
         denoised_channel = bm3d.bm3d(img[:, :, i], sigma, stage_arg=bm3d.BM3DStages.ALL_STAGES)
         denoised_channels.append(denoised_channel)
     # Stack the denoised channels back together
-    denoised_image = np.stack(denoised_channels, axis=-1)
+    denoised_image = np.clip(np.stack(denoised_channels, axis=-1),0,255).astype(np.uint8)
     return denoised_image
+
 def bm3d_denoise_rgb(img, sigma):
     denoised_channels = []
     for i in range(img.shape[2]):  # Process each color channel separately
