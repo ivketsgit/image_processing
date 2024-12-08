@@ -81,7 +81,7 @@ def wiener_filter_single_channel(channel, sigma):
     
     return filtered_channel
 
-def test(sigma):
+def test_image(sigma):
     img1 = cv2.imread('test_images/lenna.png')
     img_orig = img1
     #frame_normalized = img_orig / 255.0

@@ -9,7 +9,8 @@ from clusters import link_clusters, denoise_clusters
 from denoise_techniques import calc_avg_static_part, calc_median_static_part
 from mask_and_squars import merge_kernels_function, calc_mask, calc_squars_around_moving_parts, calc_frames_avgs_element
 from psnr_and_display import calc_psnr, display, load_ref_and_noisy_frames
-from test_video import test
+from test_video import test_video
+from test_images import test_image
 from opencv import multiple_wtfdn_uint8
 from skimage import img_as_float, img_as_ubyte
 import bm4d
@@ -120,7 +121,7 @@ def make_other_noisy_video(store_noisy_frames):
     out.release()
     return store_noisy_frames
 
-def run_back_avg___moving_wavelt():
+def run_back_avg___moving_wavelt(sigma):
     input_video = "videos/vtest.avi"  # Original video path
     noisy_video = "videos/test.avi"  # Path to save the noisy video
 
@@ -137,7 +138,6 @@ def run_back_avg___moving_wavelt():
     
     #store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 5, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
     
-    sigma = 13
     store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, sigma, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
 
     make_other_noisy_video(store_noisy_frames)
@@ -242,7 +242,7 @@ def load_and_show_images():
 
 
 
-def run_back_avg___moving_bm3d():
+def run_back_avg___moving_bm3d(sigma):
     input_video = "videos/vtest.avi"  # Original video path
     noisy_video = "videos/test.avi"  # Path to save the noisy video
 
@@ -256,7 +256,6 @@ def run_back_avg___moving_bm3d():
     img1 = np.stack(store_ref_frames)
     
     img_orig = img1
-    sigma = 13
     store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, sigma, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
 
     #make_other_noisy_video(store_noisy_frames)
@@ -287,17 +286,28 @@ if __name__ == "__main__":
     input_video = "videos/vtest.avi"  # Original video patha
     noisy_video = "videos/test.avi"  # Path to save the noisy video
 
-    
-
-    store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
-
     #add_noise_to_video(
     #    input_video, noisy_video, mean=0, var=0.02
     #)
-    #run_back_avg___moving_wavelt()
-    run_back_avg___moving_bm3d()
-    #test(store_ref_frames, store_noisy_frames)
-    #run_bm4d_on_frames(store_ref_frames, store_noisy_frames)
+
+    store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
+
+    img1 = cv2.imread('videos/vtest.avi')
+    
+    
+    sigma = 13
+    img1 = np.stack(store_ref_frames)
+    
+    img_orig = img1
+    store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, sigma, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
+    make_other_noisy_video(store_noisy_frames)
+
+    
+    test_image(sigma)
+    test_video(store_ref_frames, store_noisy_frames, sigma) # press a and e to move through video, press q to exit, window might freeze and that is normal
+    run_back_avg___moving_wavelt(sigma) #run on 30 frames
+    run_back_avg___moving_bm3d(sigma) #run on 30 frames
+    run_bm4d_on_frames(store_ref_frames, store_noisy_frames) #run on 30 frames
 
     #load_and_show_images()
 
