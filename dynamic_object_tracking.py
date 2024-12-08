@@ -201,7 +201,7 @@ def run_bm4d_on_frames(store_ref_frames, store_noisy_frames):
 
     print("psnr denoised")
     calc_psnr(store_ref_frames, denoised_volume, offset=0)
-    #display(store_ref_frames, denoised_volume, store_noisy_frames, setting)
+    display(store_ref_frames, denoised_volume, store_noisy_frames, setting)
 
     np.save('run_bm4d_on_frames.npy',denoised_volume)
     
