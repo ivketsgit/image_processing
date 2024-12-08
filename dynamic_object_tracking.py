@@ -60,12 +60,14 @@ def frame_differencing(window_size=5, avg_size=10, ealry_stop_step=10, merge_ker
     store_denoised_frames = []
     i = 0
     while True:
+        print(i)
         if len(track_objects) == window_size:
             start_up = True
             # Perform analysis only when the sliding window is full
             linked_with.clear()
             clusters = link_clusters(linked_with, track_objects)
             denoise_clusters(clusters, track_objects,moving_part_denoise,fill_subvideos,frame_og, sigma)
+            print("denoised frame")
 
 
         if start_up:    
@@ -134,6 +136,38 @@ def run_back_avg___moving_wavelt():
     print("time = ", t2 - t1)
     calc_psnr(store_ref_frames, store_denoised_frames)
 
+def run_back_avg___moving_bm3d():
+    input_video = "videos/vtest.avi"  # Original video path
+    noisy_video = "videos/noisy_vtest.avi"  # Path to save the noisy video
+
+    add_noise_to_video(
+        input_video, noisy_video, mean=0, var=0.02
+    )
+    img1 = cv2.imread('videos/vtest.avi')
+    
+    store_ref_frames, store_noisy_frames = load_ref_and_noisy_frames(input_video, noisy_video)
+
+    img1 = np.stack(store_ref_frames)
+    
+    img_orig = img1
+    store_noisy_frames = np.array(np.clip(np.array(img_orig + (np.random.normal(0, 5, np.shape(img_orig))), dtype=np.int16), 0, 255),dtype=np.uint8)
+    # Process the noisy video with the denoising pipeline
+    setting = {"window_size":5, 
+               "avg_size":20, 
+               "ealry_stop_step":6, 
+               "merge_kernels":True, 
+               "add_background_of_bm4d":False, 
+               "background_denoise":0,
+               "moving_part_denoise":0,
+               "mask_over_moving_part_is_square":True,
+               "fill_subvideos":True,
+               "sigma":5}
+    t1 = time.time()
+    store_denoised_frames = frame_differencing(**setting)
+    t2 = time.time()
+    print("time = ", t2 - t1)
+    calc_psnr(store_ref_frames, store_denoised_frames)
+
     
     np.save('combined_array.npy', store_denoised_frames)
     display(store_ref_frames, store_denoised_frames, store_noisy_frames,setting)
@@ -150,6 +184,8 @@ if __name__ == "__main__":
     #    input_video, noisy_video, mean=0, var=0.02
     #)
     #run_back_avg___moving_wavelt()
+    run_back_avg___moving_bm3d()
+    
     """
     img1 = cv2.imread('videos/vtest.avi')
     
@@ -172,6 +208,7 @@ if __name__ == "__main__":
         print(i)
         i += 1
         
+    """
     """
     #test(store_ref_frames, store_noisy_frames)
     t1 = time.time()
@@ -225,7 +262,7 @@ if __name__ == "__main__":
     print("psnr noise")
     calc_psnr(store_ref_frames, store_noisy_frames,offset=0)
     display(store_ref_frames, denoised_volume, store_noisy_frames, setting, offset=0)
-    
+    """
     """
     setting = {"none":0}
     denoised_volume = np.load('data_video/blured.npy')
